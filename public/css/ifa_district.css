@@ -1,0 +1,152 @@
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+    min-height: 100vh;
+}
+
+.table-container{
+    width: 98%;
+    font-size:14px;
+    background-color:white;
+}
+
+table{
+    width:100%;
+}
+
+table, th, tr ,  td{
+    border:.5px solid black;
+    border-collapse:collapse;
+    table-layout: fixed;
+}
+ 
+th, tr{
+    padding:5px
+}
+
+td,th{
+    text-align: center;
+}
+
+tr{
+    height: 2.5rem;
+}
+
+.one-line{
+ display: flex;
+ gap:.5rem;
+}
+
+input{
+    height:1.7rem;
+    box-sizing: border-box;
+}
+
+.form-details input{
+    width:90%;
+    float: center;
+}
+
+.table-title{
+    background-color: rgb(37,37,37);
+    color: white;
+    text-align: left;
+}
+.titles{
+    color:rgb(143,207,149);
+    border:1px solid rgb(143,207,149);
+    border-color: rgb(143,207,149);
+    font-size: 16px;
+}
+.titles input{
+    width:60%
+}
+
+.district-contacts input{
+    width:100%;
+}
+
+.left-aligned-text{
+   text-align: left;
+   background-color: #F3F8F1;
+   padding-left: 5px;
+}
+
+.modal-selection {
+  position: fixed; /* Stay in place */
+  z-index: 1; /* Sit on top */
+  left: 0;
+  top: 0;
+  width: 100%; /* Full width */
+  height: 100%; /* Full height */
+  overflow: auto; /* Enable scroll if needed */
+  background-color: rgb(0,0,0); /* Fallback color */
+  background-color: rgba(0,0,0,0.7); /* Black w/ opacity */
+}
+  
+/* Modal Content/Box */
+.modal-content {
+  background-color: #fefefe;
+  margin: 15% auto; /* 15% from the top and centered */
+  padding: 20px;
+  border: 1px solid #888;
+    border-radius: 8px;
+  width: 80%; /* Could be more or less, depending on screen size */
+}
+
+.span-close-modal {
+  font-size: 2rem; 
+  color: grey;
+  cursor: pointer; 
+  position: absolute; 
+  top: 10px; 
+  right: 20px;
+  z-index: 1001; 
+}
+
+.bt-close-modal {
+  margin-top:.5rem; 
+  background-color: #20253a; 
+  color: #fff; 
+  border-style: none; 
+  padding: .5rem 1rem; 
+  font-size: 13px; 
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#validation-modal ol {
+list-style-type: lower-roman; /* Use lower Roman numerals */
+line-height: 2; /* Increase line spacing */
+}
+
+#validation-modal ol {
+    list-style-type: lower-roman; /* Use lower Roman numerals */
+    line-height: 2; /* Increase line spacing */
+}
+
+#unsubmitted-hfs-container ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* Defines 3 equal columns */
+    gap: 10px; /* Adds spacing between items */
+    list-style-position: inside;
+    justify-items: start; /* Align items to the start of their grid cell */
+    padding: 0;
+    margin: 0;
+}
+
+#unsubmitted-hfs-container ol li {
+    margin-bottom: 10px; /* Adds some spacing between items */
+}

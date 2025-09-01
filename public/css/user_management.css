@@ -1,0 +1,90 @@
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+    min-height:90vh;
+}
+
+.modal {
+    display: none; 
+    position: fixed;
+    z-index: 1; 
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto; 
+    background-color: rgba(0,0,0,0.8);  
+  }
+  
+  .modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 60%; 
+    display: flex;
+    height: 90%;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .modal-content #form ,  #edit-form{
+    width:74%;
+    border: 2px solid grey;
+    padding-left: 3rem;
+    padding-bottom: 3rem;
+    border-radius: 2%;
+  }
+  .modal-content #form div ,#edit-form div{
+    width:100%;
+    margin: 1rem 0rem;
+  }
+  .modal-content label, .modal-content input , .modal-content select{
+    display: block;
+    width:80%;
+    height:2rem;
+  }
+  .modal-content input {
+    height:1.7rem;
+  }
+  
+.span-close-modal {
+    font-size: 2rem; 
+    background-color: red;
+    color: white;
+    padding: .3rem .5rem;
+    cursor: pointer; 
+    position: absolute; 
+    top: 10px; 
+    right: 20px;
+    z-index: 1001; 
+}
+
+
+#upload_form{
+  display: flex;
+  flex-direction: column;
+  width:50%
+}
+
+.dataTables_wrapper{
+ width:80%;
+} 
+
+.error{
+  font-size: 9px;
+  color: red;
+  display: none;
+}

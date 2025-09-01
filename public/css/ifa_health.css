@@ -1,0 +1,283 @@
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+    min-height: 100vh;
+}
+
+.table-container{
+    width: 98%;
+    font-size:14px;
+    background-color:white;
+}
+
+table{
+    width:100%;
+}
+
+table, th, tr ,  td{
+    border:.5px solid black;
+    border-collapse:collapse;
+    table-layout: fixed;
+}
+ 
+th, tr{
+    padding:5px
+}
+
+td,th{
+    text-align: center;
+}
+
+tr{
+    height: 2.5rem;
+}
+
+.one-line{
+ display: flex;
+ gap:.5rem;
+}
+
+input{
+    height:1.7rem;
+    box-sizing: border-box;
+}
+
+.form-details input{
+    width:90%;
+    float: center;
+}
+
+.table-title{
+    background-color: rgb(37,37,37);
+    color: white;
+    text-align: left;
+}
+
+.titles{
+    color: #ffbc6e;
+    border:1px solid #ffbc6e;
+    border-color: #ffbc6e;
+    font-size: 16px;
+}
+.titles input{
+    width:60%
+}
+
+.hf-contacts input{
+    width:100%;
+}
+
+.left-aligned-text{
+   text-align: left;
+   background-color: #fff7ca;
+   padding-left: 5px;
+}
+
+.readonly{
+    background-color: var(--background-grey);
+}
+
+.timeframe{
+    display:flex;
+    /* justify-content: center; */
+    align-items: center;
+}
+
+.modal-selection {
+  display: none;
+  position: fixed;
+  background-color: rgba(0, 0, 0, 0.5);
+  width: 100%;
+  height: 100vh;
+  top: 0; 
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+}
+
+.modal-content {
+  position: absolute;
+  background-color: #fefefe;
+  top: 50%; /* Position to the middle of the viewport */
+  left: 50%; /* Position to the middle of the viewport */
+  transform: translate(-50%, -50%); /* Offset by 50% to center the modal */
+  width: 50%; /* Set a width for the modal */
+  padding: 20px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  box-shadow: 0 4
+}
+
+.span-close-modal {
+  font-size: 2rem; 
+  color: grey;
+  cursor: pointer; 
+  position: absolute; 
+  top: 10px; 
+  right: 20px;
+  z-index: 1001; 
+}
+
+.bt-close-modal {
+  margin-top:.5rem; 
+  background-color: #20253a; 
+  color: #fff; 
+  border-style: none; 
+  padding: .5rem 1rem; 
+  font-size: 13px; 
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#validation-modal ol {
+list-style-type: lower-roman; /* Use lower Roman numerals */
+line-height: 2; /* Increase line spacing */
+}
+
+#validation-modal ol {
+    list-style-type: lower-roman; /* Use lower Roman numerals */
+    line-height: 2; /* Increase line spacing */    
+}
+
+
+/* === Container holding the entire toggle section === */
+.region-toggle-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;     /* aligns inner content to the right */
+    margin-right: 3rem;
+    text-align: left;          /* keeps internal text left-aligned */
+}
+
+/* === Divider under the toggle/dropdown section === */
+.toggle-divider {
+    border: none;
+    border-top: 2.5px solid #000;  /* black line */
+    margin: 1.5rem 0;            /* space above and below */
+    width: 95%;                 /* span full width of container */
+}
+
+/* === Wrapper for toggle label and switch (horizontal alignment) === */
+.switch-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    width: 100%;
+}
+
+/* === Label beside the switch === */
+.toggle-label {
+    font-size: 1rem;
+}
+
+
+/* === Toggle switch container === */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 90px;
+    height: 34px;
+}
+
+/* === Hide native checkbox === */
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* === Slider background === */
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0;
+    right: 0; bottom: 0;
+    background-color: maroon;
+    transition: 0.4s;
+    border-radius: 34px;
+}
+
+/* === Sliding knob === */
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 26px;
+    width: 26px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: 0.4s;
+    border-radius: 50%;
+}
+
+/* === Background when ON === */
+input:checked + .slider {
+    background-color: #4CAF50;
+}
+
+/* === Knob position when ON === */
+input:checked + .slider:before {
+    transform: translateX(56px);
+}
+
+
+/* === Common styles for ON and OFF labels inside toggle === */
+.switch-text {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: bold;
+    color: white;
+    pointer-events: none;
+    width: 100%;
+    text-align: center;
+}
+
+/* === Show/hide logic for ON/OFF === */
+.switch-on {
+    display: none;
+}
+
+input:checked + .slider .switch-on {
+    display: block;
+}
+
+input:checked + .slider .switch-off {
+    display: none;
+}
+
+
+/* === Container for region/district dropdowns === */
+.toggle-section {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+/* === Labels for the dropdowns === */
+.left-label {
+    font-weight: bold;
+    margin-right: 0.5rem;
+    min-width: 70px;
+    display: inline-block;
+    text-align: right;
+}

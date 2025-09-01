@@ -1,0 +1,120 @@
+.main-container, .secondary-container {
+  margin: 0;
+  padding: 0;
+}
+
+.main-container {
+  background-color: var(--background-grey); 
+  display: flex;
+  justify-content: center;
+  align-items: flex-start; /* Start items from the top */
+  min-height: 100vh; /* Ensure the main container takes up the full viewport height */
+  padding-top: 40px; 
+  width: 100%;   
+}
+
+.submissions {
+  width: 80%;
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 20px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.district {
+  width: 80%;
+  margin: auto;
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 20px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+}
+
+.district h3 {
+  align-items: left;
+  color: black;
+  padding: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.district h3:hover {
+  background-color: lightseagreen ;
+}
+
+.district-content {
+  display: block;
+}
+
+.submissions table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.submissions th, .submissions td {
+  padding: 10px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+.submissions th {
+  background-color: #f1f1f1;
+  text-align: center;
+}
+
+.bt-pink {
+  background-color: #e600a0;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.bt-blue {
+  background-color: #318CE7;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.bt-kale {
+  background-color: lightgreen;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.error-list li {
+  margin-bottom: 10px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+.styled-select {
+  display: inline;
+  font-size: 16px;
+  padding: 5px 10px;
+  margin-left: 10px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  width: 150px;
+  text-align: center;
+}
+
+.styled-select option {
+  font-size: 16px;
+}

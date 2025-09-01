@@ -1,0 +1,88 @@
+.grey-bc{
+    height: 90vh; /* Full viewport height */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Align items to the top instead of the center */
+    padding-top: 4rem; /* Optional: add a smaller padding if needed */
+}
+
+
+.card {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    height: 12rem;
+    width: 29rem;
+    padding: 0;
+    border-radius: 8px; /* Rounded corners */
+    background-color: #ffffff; /* White background */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+    transition: transform 0.2s, box-shadow 0.2s; /* Smooth transitions */
+    cursor: pointer; /* Pointer cursor on hover */
+    text-align: center;
+    margin: 1rem; /* Space around card */
+    gap: 3rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.card-details{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    /* gap: 9rem; */
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 1fr 1fr; 
+    grid-template-rows: 1fr 1fr; 
+    /* grid-template-areas: 
+        "one two"
+        "three four";  */ /* add four here replace the dot */
+}
+
+/* .one {
+    grid-area: one;
+}
+
+.two {
+    grid-area: two;
+}
+
+.three {
+    grid-area: three;
+}
+
+.four {
+    grid-area: four;
+} */
+
+.card img {
+    height: 100%;
+    width: 100%; 
+    box-shadow: 0 0 8px 8px white inset;
+}
+ 
+.card b {
+    font-size: 18px;
+    color: #333; /* Dark text color */
+    margin-top: 0.5rem; /* Space above text */
+}
+
+/* Hover effects */
+.card:hover {
+    transform: translateY(-5px); /* Lift effect */
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2); /* Stronger shadow */
+}
+
+.card:active {
+    transform: translateY(0); /* Remove lift effect on click */
+}
+
+.flex-top{
+    margin-left: 1rem;
+    font-weight: 700;
+    font-size:16px
+}

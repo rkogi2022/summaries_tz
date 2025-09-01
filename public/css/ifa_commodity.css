@@ -1,0 +1,153 @@
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+    min-height: 100vh;
+}
+
+.table-container{
+    width: 98%;
+    font-size:14px;
+    background-color:white;
+}
+
+table{
+    width:100%;
+}
+
+table, th, tr ,  td{
+    border:.5px solid black;
+    border-collapse:collapse;
+    table-layout: fixed;
+}
+ 
+th, tr{
+    padding:5px
+}
+
+td,th{
+    text-align: center;
+}
+
+tr{
+    height: 2.5rem;
+}
+
+.left-aligned-text{
+    text-align: left;
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+.details{
+    background-color: #81daca;
+}
+
+.sub-category{
+    background-color: #E9FFDB;
+}
+
+/* Adjust height for all input field elements */
+input{
+    height: 1.7rem;
+    box-sizing: border-box;
+}
+
+.longer-inputs input{
+    width:80%;
+    border-top: none; 
+    border-right: none; 
+    border-left: none;
+    margin-bottom: 3px;
+}
+
+/* input:not([type="radio"]) prevents the style from applying to radio inputs in the commodity table */
+#commodity input:not([type="radio"]), #totals input, #name-date-details input{
+    width: 80%;
+    margin: 7px;
+    text-align: center;
+}
+
+/* Makes the radio buttons 15% larger */
+input[type="radio"] {
+    transform: scale(1.15);
+}
+
+.radio-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.readonly{
+    background-color: var(--background-grey);
+}
+
+.modal-selection {
+    display: none;
+    position: fixed;
+    background-color: rgba(0, 0, 0, 0.5);
+    width: 100%;
+    height: 100vh;
+    top: 0; 
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+}
+  
+.modal-content {
+    position: absolute;
+    background-color: #fefefe;
+    top: 50%; /* Position to the middle of the viewport */
+    left: 50%; /* Position to the middle of the viewport */
+    transform: translate(-50%, -50%); /* Offset by 50% to center the modal */
+    width: 50%; /* Set a width for the modal */
+    padding: 20px;
+    border: 1px solid #888;
+    border-radius: 8px;
+    box-shadow: 0 4
+}
+
+.bt-close-modal {
+    margin-top:.5rem; 
+    background-color: #20253a; 
+    color: #fff; 
+    border-style: none; 
+    padding: .5rem 1rem; 
+    font-size: 13px; 
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.span-close-modal {
+    font-size: 2rem; 
+    color: grey;
+    cursor: pointer; 
+    position: absolute; 
+    top: 10px; 
+    right: 20px;
+    z-index: 1001; 
+  }
+
+#validation-modal ol {
+    list-style-type: lower-roman; /* Use lower Roman numerals */
+    line-height: 2; /* Increase line spacing */
+}
+
+.timeframe{
+    display:flex;
+    /* justify-content: center; */
+    align-items: center;
+}

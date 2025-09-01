@@ -1,0 +1,41 @@
+    TABLE 1: subm_health_facility_reports - holds submitted monthly health facility reports
+
+    (ordered by appearance in form)
+    
+    Reporting Month and year: reporting_month 
+                              reporting_year
+    Name of Health Facility: health_facility_name
+    District: district_name 
+    Health Facility in-charge: health_facility_incharge
+    Total schools in catchment area : schools_no_tot  
+    Total schools submitting Monthly School Reports: schools_submitting_tot
+    % of schools submitting Monthly School Reports: schools_submitting_percentage 
+    Total HSAs in catchment area: hsa_tot
+    Total HSAs submitting Monthly Community Platform Reports: hsa_submitting_tot 
+    % of HSAs submitting Monthly Community Platform Reports: hsa_submitting_percentage 
+    Total number of adolescent girls (10-19 years) enrolled in all schools under health facility (a) : sch_girls_tot
+    Total number of non-school going adolescent girls (10-19 years) under health facility (a): comm_girls_tot 
+    Total number of adolescent girls (10-19 years) registered in the program (b)- school: sch_girls_reg_tot 
+    Total number of adolescent girls (10-19 years) registered in the program (b)- community: comm_girls_reg_tot 
+    Total number of adolescent girls (10-19 years) consuming 1+ IFA tablet in the month (c)-school :sch_girls_cov_tot 
+    Total number of adolescent girls (10-19 years) consuming 1+ IFA tablet in the month (c)- community: comm_girls_cov_tot 
+    Total number of adolescent girls (10-19 years) consuming 4-5 IFA tablets in the month (d)-school : sch_girls_comp_tot 
+    Total number of adolescent girls (10-19 years) consuming 4-5 IFA tablets in the month (d)- community: comm_girls_comp_tot 
+    coverage % (c)/(a) *100 - school: sch_girls_cov_perc 
+    coverage % (c)/(a) *100 - community: comm_girls_cov_perc 
+    compliance % (d)/(a) *100 -school : sch_girls_comp_perc 
+    compliance % (d)/(a) *100 -community :comm_girls_comp_perc 
+    Number of Nutrition and Health Education sessions planned in the month -school:  sch_edu_sessions_planned 
+    Number of Nutrition and Health Education sessions planned in the month-community: comm_edu_sessions_planned 
+    Number of Nutrition and Health Education sessions conducted - school: sch_edu_sessions_conducted 
+    Number of Nutrition and Health Education sessions conducted-community:  comm_edu_sessions_conducted 
+    Number of adolescent girls (10-19 years) who experienced adverse effects following IFA consumption (f) -school : sch_side_effects_tot 
+    Number of adolescent girls (10-19 years) who experienced adverse effects following IFA consumption (f)- community : comm_side_effects_tot 
+    Percentage of adolescent girls (10-19 years) who experienced adverse effects following IFA consumption (f)/(a) * 100-school : sch_side_effects_perc 
+    Percentage of adolescent girls (10-19 years) who experienced adverse effects following IFA consumption (f)/(a) * 100 -community : comm_side_effects_perc 
+    FULL NAME: health_facility_incharge_name 
+    DATE(DD/MM/YYYY): reporting_date 
+
+    other columns: 
+    date_submitted
+    id 

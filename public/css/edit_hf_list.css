@@ -1,0 +1,212 @@
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+   min-height: 100vh;
+   width: 100%; 
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+}
+
+.region {
+  width: 97%;
+  background-color: #f9f9f9; 
+  border: 1px solid #ddd;
+  border-radius: 5px; 
+  padding: 20px;
+  margin: 20px auto; 
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); 
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}  
+
+.region-header {
+  cursor: pointer;
+  padding: 10px;
+  border-bottom: 1px solid #ccc;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.region-content {
+    width: 90%;
+    margin-left: 40px;
+    display: none;
+}
+
+h4 {
+  margin-bottom: 20px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+.styled-select {
+  display: inline;
+  font-size: 14px;
+  padding: 5px 10px;
+  margin-left: 10px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  width: 200px;
+  text-align: left;
+}
+
+.styled-select option {
+  font-size: 14px;
+}
+
+.facility-table {
+  width: 90%;
+  border-collapse: collapse; /* Ensures that borders are collapsed together */
+  margin: 20px 0 0 20px;
+  font-size: 15px;
+  display: none; /* Hide initially */
+}
+
+.facility-table th,
+.facility-table td {
+  /* text-align: justify; */
+  padding: 8px 4px 4px 4px;
+  /*border: 1px solid #ddd; Add borders to cells */
+}
+
+.facility-table th {
+  font-weight: bold;
+}
+
+.facility-table td button {
+  margin-right: 10px; /* Add some space between buttons */
+}
+
+
+/*
+.facility-name {
+  flex: 2;
+  padding: 5px;
+  margin-right: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.facility-type {
+  text-align: center;
+  flex: 1;
+  padding: 5px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin-right: 10px;
+  font-size: 14px;
+  background-color: #fff; 
+}*/
+
+/* Button styles
+.bt-blue, .bt-green, .bt-red {
+  font-size: 14px;
+  padding: 7px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+} */
+
+.bt-black {
+  background-color: #333; 
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.bt-black:hover {
+  background-color: #555;
+}
+
+.bt-red {
+  background-color: #e74c3c; 
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-right: 5px;
+}
+
+.bt-red:hover {
+  background-color: #c0392b;
+}
+
+.bt-blue {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.bt-blue:hover {
+  background-color: #0056b3;
+}
+
+.bt-green {
+  background-color: #2ecc71; 
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  font-size: 15px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.bt-green:hover {
+  background-color: #27ae60;
+}
+
+.save-container {
+  display: none;
+  text-align: right;
+  margin-top: 20px;
+}
+
+.ta-input {
+  height: 30px;
+  width: 150px;
+}
+
+.name-input {
+  height: 30px;
+  width: 300px;
+}
+
+.type-dropdown {
+  text-align: center;
+  height: 35px;
+  width: 100px;
+}
+
+.edit-btn {
+  width: 120px;
+}
+
+.remove-btn {
+  width: 150px;
+}
+
+.deleted {
+  background-color: #f8d7da; /* Light red background for deleted rows */
+  opacity: 0.6; /* Slightly faded */
+}
+
+.type-editable {
+  text-align: center;
+}

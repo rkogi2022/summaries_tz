@@ -1,0 +1,292 @@
+/*In order of appearance */
+
+.main-container, .secondary-container {
+    margin: 0;
+    padding: 0;
+}
+
+.main-container{
+   background-color: var(--background-grey);
+   display: flex;
+   justify-content:flex-end;
+}
+
+.secondary-container{
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 98%;
+    min-height: 100vh;
+}
+
+.table-container{
+    width: 98%;
+    font-size:11px;
+    background-color:white;
+}
+
+
+table, th, tr ,  td{
+    border:.5px solid black;
+    border-collapse:collapse;
+    table-layout: fixed;
+}
+ 
+th, tr{
+    padding:5px
+}
+
+td{
+    text-align:center;
+}
+
+input{
+    height:1.7rem;
+    width: 1.5rem;
+    box-sizing: border-box;
+}
+
+.form-images{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.site-name-inp{
+    width:60%;
+    border-top: none; 
+    border-right: none; 
+    border-left: none;
+    margin-bottom: 3px;
+}
+
+.longer-inputs input{
+    width:80%;
+    border-top: none; 
+    border-right: none; 
+    border-left: none;
+    margin-bottom: 3px;
+}
+
+.styled-select {
+    display: inline;
+    font-size: 11px;
+    padding: 4px 8px;
+    margin-left: 5px;
+    margin-top: 3px;
+    border: 2px solid #ccc;
+    border-radius: 9px;
+    width: 250px;
+    cursor: pointer;
+}
+
+.styled-select option {
+    font-size: 11.5px;
+}
+
+#district-dropdown, 
+#district-dropdown option,
+#facility-dropdown, 
+#facility-dropdown option {
+    font-variant: small-caps;
+}
+
+.reg-pzq-abz{
+    display:flex;
+    padding:0;
+    margin:0;
+}
+
+/* Remove the outer right border from the registration table */
+#registration {
+    border-right: none;
+}
+
+/* Remove the outer left and right borders from the PZQ table */
+#treatment-PZQ {
+    border-left: none;
+    border-right: none;
+}
+
+/* Remove the outer left border from the ABZ table */
+#treatment-ABZ {
+    border-left: none;
+}
+
+#registration input, #treatment-PZQ input, #treatment-ABZ input {
+    width:90%;
+    margin: 7px;
+    text-align: center;
+} 
+
+.school-or-village-name{
+    width: 5rem;
+    width:100%;
+}
+
+.autofill_fields {
+    background-color: var(--background-grey);
+    font-weight: bold;
+}
+
+.drugs-title{
+    height:4rem;
+    vertical-align: bottom;
+    text-align: left;
+}
+
+.notes-row{
+    height:6rem;
+    border:none;   
+}
+
+.notes-row th, .notes-row tr , .notes-row td{
+    border:none;
+}
+
+.bt-validate {
+    background-color: #90ce14;
+    color: #000000;
+    border-style: none;
+    padding: 16px 32px; 
+    font-size: 16px; 
+    border-radius: 50px;
+    margin-top: 15px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.bt-submit {
+    background-color: #2e64ff;
+    color: #000000;
+    border-style: none;
+    padding: 16px 32px; 
+    font-size: 16px; 
+    border-radius: 40px;
+    margin-top: 15px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.invalid-field {
+    border: 2px solid red;
+    background-color: #ffd0d0;
+}
+
+.modal-selection {
+  display: none;
+  position: fixed;
+  background-color: rgba(0, 0, 0, 0.5);
+  width: 100%;
+  height: 100vh;
+  top: 0; 
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+}
+
+.modal-content {
+  position: absolute;
+  background-color: #fefefe;
+  top: 50%; /* Position to the middle of the viewport */
+  left: 50%; /* Position to the middle of the viewport */
+  transform: translate(-50%, -50%); /* Offset by 50% to center the modal */
+  width: 50%; /* Set a width for the modal */
+  padding: 20px;
+  border: 1px solid #888;
+  box-shadow: 0 4
+}
+
+.span-close-modal {
+    font-size: 2rem; 
+    color: grey;
+    cursor: pointer; 
+    position: absolute; 
+    top: 10px; 
+    right: 20px;
+    z-index: 1001; 
+}
+
+.bt-close-modal {
+    margin-top:.5rem; 
+    background-color: #20253a; 
+    color: #fff; 
+    border-style: none; 
+    padding: .5rem 1rem; 
+    font-size: 13px; 
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* Adjust modal width and height */
+#instructions-modal .modal-content {
+    width: 60%; /* Adjust width as needed */
+    height: auto; /* Adjust height automatically based on content */
+    max-height: 80vh; /* Limit maximum height */
+    overflow-y: auto; /* Enable scroll if content overflows */
+}
+
+/* Center the modal content vertically and horizontally */
+#instructions-modal {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Ensure padding inside modal content is balanced */
+#instructions-modal .modal-content {
+    padding: 20px; /* Adjust padding as needed */
+}
+
+#instructions-modal ol li {
+    margin-bottom: 2px;
+    line-height: 3;
+}
+
+#instructions-modal .validation-rules {
+    list-style-type: none; 
+    padding-left: 20px;
+}
+
+#instructions-modal .validation-rules li {
+    position: relative;
+    padding-left: 15px; /* Space between bullet and text */
+}
+
+#instructions-modal .validation-rules li:before {
+    content: '◆'; /* Diamond shape bullet */
+    color: black; /* Solid black color */
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 0.8rem; /* Adjust size as needed */
+    line-height: 1rem; /* Align bullet vertically with text */
+}
+
+/* 3) Close button to be pink in color */
+#instructions-modal .span-close-modal {
+    color: pink; /* Change the close button color to pink */
+}
+
+#instructions-modal .bt-close-modal {
+    background-color: pink; 
+    color: #fff; */
+}
+
+#validation-modal ol {
+    list-style-type: lower-roman; /* Use lower Roman numerals */
+    line-height: 2; /* Increase line spacing */
+}
+
+#validation-modal ol {
+    list-style-type: lower-roman; /* Use lower Roman numerals */
+    line-height: 2; /* Increase line spacing */
+}
+
+.readonly{
+    background-color: var(--background-grey);
+}
+
+
+
+
