@@ -26,7 +26,7 @@
         <b style=" color: #fff; margin-left:4rem; font-family: ArchivoBlack; font-size:20px;">Deworm the World <br> (DtW)</b>
     </div>
 
-    <?php if($treating_ifa==1 || $role=='program' || $role == 'admin' || $role == 'region'){ ?>
+    <?php if($role=='program' || $role == 'admin' || $role == 'region'){ ?>
       <div class="card two" style="background-color:#20253a;" onClick="to_url(`<?php echo URL;?>/ifa_reports/health_facility`)">
         <div class="card-img">
           <!-- <img src="<?php echo URL;?>/img/dtw_girl.png" alt="ifa" > -->

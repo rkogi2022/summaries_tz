@@ -11,23 +11,33 @@ class user_management extends Controller
         require APP . 'view/_templates/footer.php';
     }
 
-    public function download_users_template(){
-        
-        header('Content-Type: text/csv');
+    public function download_users_template() 
+    {
+        // Output headers
+        header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="multiple_users_template.csv"');
-        
+        header('Cache-Control: max-age=0');
+
         $output = fopen('php://output', 'w');
-        fputcsv($output, array('EMAIL','REGION','COUNCIL','ROLE'));
-        
+
+        // Add UTF-8 BOM to fix Excel encoding issues
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+
+        // CSV header row
+        fputcsv($output, array('EMAIL','PROVINCE','DISTRICT','ROLE'));
+
+        // Optional: add example row
+        fputcsv($output, array('example@email.com','Arusha','Arusha District Council','district'));
+
         fclose($output);
+        exit; // important to stop further output
     }
 
     public function insert_one_user(){
         if( $_SERVER['REQUEST_METHOD'] == 'POST'){
             $email = $_POST['email'] ;
-            $region =$_POST['region']  ;
-            $council_array= array($_POST['council']) ;
-            $council = json_encode($council_array); 
+            $province =$_POST['province']  ;
+            $district = $_POST['district'] ?: null;
             $role =$_POST['role'] ;
 
             if(is_null($role) || is_null($email) ){
@@ -40,12 +50,12 @@ class user_management extends Controller
             
             } else{
                 
-                if($region=='null' || $council == 'null'){
-                    $council=null;
-                    $region=null;
+                if($province=='null' || $district == 'null'){
+                    $province=null;
+                    $district=null;
                 }
 
-                $success= $this->model->insert_user($email,$region,$council,$role);
+                $success= $this->model->insert_user($email,$province,$district,$role);
                 
                 if($success){
                     $message= "User successfully added.";
@@ -74,156 +84,135 @@ class user_management extends Controller
         }
     }
 
-    public function upload_users(){
-        if ($_FILES['multiple_users_template']['error'] === UPLOAD_ERR_OK) {
+    public function upload_users()
+    {
+        header('Content-Type: application/json');
 
-            $file_handle = fopen($_FILES['multiple_users_template']['tmp_name'], "r");
-            
-            //Validation checks
-            if ($file_handle !== false) {
-                
-                //Validation 1: Headers match expected header - means the file is correct
-                    // Read the first row of the file, the headers, also removes them from being added to insert array 
-                    $file_header=fgetcsv($file_handle, 1024);
-                    $expected_header = array('EMAIL', 'REGION', 'COUNCIL','ROLE');
-
-                    if ($file_header != $expected_header){
-                        $errors = "Error: Incorrect file uploaded, please confirm and re-upload";
-                        header('Content-Type: application/json');
-                        echo json_encode($errors);
-                        exit();
-                    }
-
-                // Check for empty cells 
-                //Validation 2: no blanks    
-               
-                    $csv_data =[];
-                    $line_no = 1; 
-
-                    while (($line_of_text = fgetcsv($file_handle, 1024)) !== false) {
-                        $line_no++;
-
-                        foreach ($line_of_text as $index => $value) {
-                            if (empty(trim($value))) {
-                                $errors = "Error: Blank cells are not allowed. Please fill all cells. Error in row: $line_no.";
-                                header('Content-Type: application/json');
-                                echo json_encode($errors);
-                                exit();
-                            }
-                        }
-
-                        // Validation 3: correct region names
-                        $acceptable_regions =['central', 'northern','southern']; ///TO CHANGE
-                        
-                        //check for acceptable regions                         
-                        if (!in_array(strtolower($line_of_text[1]), $acceptable_regions)) {
-                            $errors = "Error: Incorrect region name {$line_of_text[1]}. Error in row: {$line_no}.";
-                            header('Content-Type: application/json');
-                            echo json_encode($errors);
-                            exit();
-                        }
-
-                        //TODO: Validate according to region and councils
-
-                        //Validation 4: correct role names
-                        $acceptable_roles =['council', 'program','region', 'admin'];
-                                                            
-                        //check for acceptable roles
-                        if (!in_array(strtolower($line_of_text[3]), $acceptable_roles)) {
-                            $errors = "Error: Incorrect role name {$line_of_text[3]}. Error in row: {$line_no}.";
-
-                            header('Content-Type: application/json');
-                            echo json_encode($errors);
-                            
-                            exit();
-                        }
-                                                            
-                        array_push($csv_data, $line_of_text);
-                    }
-                
-                fclose($file_handle);
-    
-                $results = [];
-
-                foreach ($csv_data as $row) {
-                    $email = $row[0];
-                    $region = $row[1];
-                    $council_array= array($row[2]);
-                    $council = json_encode($council_array) ; 
-                    $role = $row[3];
-                    try {
-                        $success= $this->model->insert_user($email,$region,$council,$role);
-                        if ($success) {
-                            $results[] = $success; // Collect the success data
-                        } else {
-                            echo "Error: Error adding $email";
-                        }
-                    } catch (Exception $e) {
-                        echo "Error: Failed to add $email " . $e->getMessage() . "\n";
-                    }
-                }
-                
-                // Encode the results array to JSON and output it
-                echo json_encode($results);
-           
-            } else {
-                echo json_encode('Error opening the uploaded file.');
-            }
-        } else {
-            echo json_encode('Error uploading file: No file selected or upload failed.');
+        if (!isset($_FILES['multiple_users_template'])) {
+            echo json_encode(['status'=>'error','message'=>'No file uploaded']);
+            exit();
         }
+
+        if ($_FILES['multiple_users_template']['error'] !== UPLOAD_ERR_OK) {
+            echo json_encode(['status'=>'error','message'=>'Upload failed: ' . $_FILES['multiple_users_template']['error']]);
+            exit();
+        }
+
+        $file_handle = fopen($_FILES['multiple_users_template']['tmp_name'], "r");
+
+        if ($file_handle === false) {
+            echo json_encode(['status'=>'error','message'=>'Error opening uploaded file']);
+            exit();
+        }
+
+        // Validate header
+        $file_header = fgetcsv($file_handle, 1024);
+
+        if ($file_header === false) {
+            echo json_encode(['status'=>'error','message'=>'CSV file is empty']);
+            fclose($file_handle);
+            exit();
+        }
+
+        // Remove BOM if exists
+        $file_header[0] = preg_replace('/^\x{FEFF}/u', '', $file_header[0]);
+
+        // Trim and uppercase
+        $file_header = array_map(function($h){ return strtoupper(trim($h)); }, $file_header);
+
+        $expected_header = ['EMAIL','PROVINCE','DISTRICT','ROLE'];
+
+        if ($file_header !== $expected_header) {
+            echo json_encode([
+                'status'=>'error',
+                'message'=>'Incorrect CSV header. Expected: '.implode(',', $expected_header)
+            ]);
+            fclose($file_handle);
+            exit();
+        }
+
+        $csv_data = [];
+        $line_no = 1;
+        $acceptable_roles = ['district','program','province','admin'];
+
+        while (($row = fgetcsv($file_handle, 1024)) !== false) {
+            $line_no++;
+
+            // Check for blank cells
+            foreach ($row as $i => $value) {
+                if (empty(trim($value))) {
+                    fclose($file_handle);
+                    echo json_encode(['status'=>'error','message'=>"Blank cells are not allowed. Row $line_no"]);
+                    exit();
+                }
+            }
+
+            // Validate role
+            if (!in_array(strtolower($row[3]), $acceptable_roles)) {
+                fclose($file_handle);
+                echo json_encode(['status'=>'error','message'=>"Invalid role '{$row[3]}' on row $line_no"]);
+                exit();
+            }
+
+            $csv_data[] = $row;
+        }
+
+        fclose($file_handle);
+
+        $added_users = [];
+        $errors = [];
+
+        foreach ($csv_data as $row) {
+            $email = $row[0];
+            $province = $row[1] ?: null;
+            $district = $row[2] ?: null;
+            $role = strtolower($row[3]);
+
+            try {
+                $success = $this->model->insert_user($email, $province, $district, $role);
+                if ($success) {
+                    $added_users[] = $email;
+                } else {
+                    $errors[] = "Failed to add user: $email";
+                }
+            } catch (Exception $e) {
+                $errors[] = "Error adding $email: " . $e->getMessage();
+            }
+        }
+
+        if (count($errors) > 0) {
+            echo json_encode(['status'=>'partial','added'=>$added_users,'errors'=>$errors]);
+        } else {
+            echo json_encode(['status'=>'success','added'=>$added_users]);
+        }
+
+        exit();
     }
 
-    public function edit_user(){
-        if( $_SERVER['REQUEST_METHOD'] == 'POST'){
-            $email = $_POST['email'] ;
-            $id = $_POST['id'] ;
-            $region =$_POST['region']  ;
-        
-            $council_array= array($_POST['council']) ;
-            $council = json_encode($council_array); 
-            $role =$_POST['role'] ;
+    public function edit_user() 
+    {
+        header('Content-Type: application/json'); // Important: return JSON
 
-            if(is_null($role)|| is_null($email) || is_null($id)){
-                $error='Role or Email cannot be empty';
-                
-                header('Content-Type: application/json'); 
-                echo json_encode($error);
-                
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = $_POST['id'] ?? null;
+            $email = $_POST['email'] ?? '';
+            $province = $_POST['province'] ?? '';
+            $district = $_POST['district'] ?? '';
+            $role = $_POST['role'] ?? '';
+
+            if (!$id) {
+                echo json_encode(['status' => 'error', 'message' => 'User ID is required']);
                 exit;
-
-            } else{
-                
-                if(trim($region) =='' || trim($council) == ''){
-                    $council=null;
-                    $region=null;
-                }
-                
-                $success= $this->model->edit_user($id,$email,$region,$council,$role);
-                
-                if($success){
-                    $message= "User details successfully updated";
-                    
-                    header('Content-Type: application/json'); 
-                    echo json_encode($message);
-                    
-                    exit;
-                } else{
-                    $error='Failed to update user details';
-                    
-                    header('Content-Type: application/json'); 
-                    echo json_encode($error);
-                    
-                    exit;
-                }
-            
             }
-        } else {
-            $error='An error occurred. Failed to update user details';
-            
-            header('Content-Type: application/json'); 
-            echo json_encode($error);
-            
+
+            $result = $this->model->edit_user($id, $email, $province, $district, $role);
+
+            if ($result) {
+                echo json_encode(['status' => 'success', 'message' => 'User updated successfully']);
+            } else {
+                echo json_encode(['status' => 'error', 'message' => 'Update failed']);
+            }
+
             exit;
         }
     }

@@ -21,10 +21,10 @@ class login extends Controller
             $saved_password = $staff->password;
 
             // Safe JSON decode for null
-            $_SESSION['councils'] = $staff->ou_council 
-                ? json_decode($staff->ou_council, true) 
+            $_SESSION['district'] = $staff->ou_district 
+                ? json_decode($staff->ou_district, true) 
                 : [];
-            $_SESSION['region'] = $staff->ou_region;
+            $_SESSION['province'] = $staff->ou_province;
             $_SESSION['role'] = $staff->role;
 
             // Trim login input

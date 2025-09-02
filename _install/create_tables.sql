@@ -9,8 +9,8 @@ CREATE TABLE `staff_login` (
   `email` VARCHAR(255) DEFAULT NULL,
   `password` VARCHAR(255) NOT NULL DEFAULT 'sumtz2025',
   `role` VARCHAR(45) NOT NULL,
-  `ou_council` JSON DEFAULT NULL,
-  `ou_region` VARCHAR(255) DEFAULT NULL,
+  `ou_province` VARCHAR(255) DEFAULT NULL,
+  `ou_district` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB 
@@ -18,28 +18,34 @@ AUTO_INCREMENT=1166
 DEFAULT CHARSET=latin1;
 
 
+
 -- sample data: please edit it to suit your needs 
--- INSERT INTO staff_login (email, role, ou_council, ou_region) VALUES ("admin@test.com", "admin" ,null, null);
--- INSERT INTO staff_login (email, role, ou_council, ou_region) VALUES ("program@test.com", "program" ,null, null);
--- INSERT INTO staff_login (email, role, ou_council, ou_region) VALUES ("region@test.com", "region" ,'["Arusha"] ' , "NORTHERN");
--- INSERT INTO staff_login (email, role, ou_council, ou_region) VALUES ("council@test.com", "council" ,'["Arusha"] ' , "NORTHERN");
--- INSERT INTO staff_login (email, role, ou_council, ou_region) VALUES ("arusha@test.com", "council" ,'["Arusha"] ' , "CENTRAL");
+---INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("admin@test.com", "admin", NULL, NULL);
+
+---INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("program@test.com", "program", NULL, NULL);
+
+---INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("province@test.com", "province", "Arusha", NULL);
+
+---INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("district@test.com", "district", "Manyara", "Babati District Council");
+
+---INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("arusha@test.com", "district", "Arusha", "Arusha District Council");
+
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `microplan_2024`
+-- Table structure for table `microplan_2025`
 --
 DROP TABLE IF EXISTS `microplan_2025`;
 CREATE TABLE IF NOT EXISTS `microplan_2025` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `region` varchar(20) DEFAULT NULL,
-  `council` varchar(100) DEFAULT NULL,
-  `ifa_treat` tinyint(1) DEFAULT NULL,
-  `abz_treat` tinyint(1) DEFAULT NULL,
+  `province` varchar(20) DEFAULT NULL,
+  `district` varchar(100) DEFAULT NULL,
+  `ivm_treat` tinyint(1) DEFAULT NULL,
+  `alb_treat` tinyint(1) DEFAULT NULL,
   `pzq_treat` tinyint(1) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `region` (`region`,`council`)
+  UNIQUE KEY `province` (`province`,`district`)
 ) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=latin1;
 
 

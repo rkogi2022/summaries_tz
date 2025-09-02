@@ -43,16 +43,31 @@ class treatment_summary extends Controller
         require APP . 'view/_templates/footer.php';
     }
 
-    public function populate_Councils(){
+    public function populate_Provinces() {
+    $provinces = $this->model->province_list();
 
-        $region = $_POST['selectedRegion'];
+    header('Content-Type: application/json'); 
+    echo json_encode($provinces);
+    exit;
+   }
 
-        $councils = $this->model->councils_list($region);
+
+    public function populate_Districts() {
+        $province = $_POST['selectedProvince'] ?? null;
+
+        if (!$province) {
+            echo json_encode([]);
+            exit;
+        }
+
+        $districts = $this->model->districts_list($province);
 
         header('Content-Type: application/json'); 
-        echo json_encode($councils);
+        echo json_encode($districts);
         exit;
     }
+
+
 
     public function populate_Faciities(){
 

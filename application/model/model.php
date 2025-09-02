@@ -44,7 +44,7 @@ class Model
      ** For user management 
      */
     public function get_users(){
-        $sql = "SELECT email, ou_region, ou_council, role FROM staff_login ";
+        $sql = "SELECT id, email, ou_province, ou_district, role FROM staff_login ";
 
         $query = $this->db->prepare($sql);
         $query->execute();
@@ -52,29 +52,35 @@ class Model
         return $query->fetchAll();
     }
 
-    public function insert_user($email,$region, $council, $role){
-        $sql = "INSERT INTO staff_login ( email, ou_region, ou_council, role) VALUES (:email, :ou_region, :ou_council, :role)";
+    public function insert_user($email,$province, $district, $role){
+        $sql = "INSERT INTO staff_login ( email, ou_province, ou_district, role) VALUES (:email, :ou_province, :ou_district, :role)";
 
         $query = $this->db->prepare($sql);
-        //binding one by one bacause the null values were turning into 'null'
         $query->bindValue(':email', $email, PDO::PARAM_STR);
-        $query->bindValue(':ou_region', $region, PDO::PARAM_NULL);
-        $query->bindValue(':ou_council', $council, PDO::PARAM_NULL);
+        $query->bindValue(':ou_province', $province !== null ? $province : null, PDO::PARAM_STR);
+        $query->bindValue(':ou_district', $district !== null ? $district : null, PDO::PARAM_STR);
         $query->bindValue(':role', $role, PDO::PARAM_STR);
         
         return $query->execute();
     }
 
-    public function edit_user($id, $email,$region, $council, $role){
-        
-        $sql = "UPDATE staff_login SET email=:email, ou_region=:ou_region, ou_council=:ou_council,  role=:role where id=:id";
+    public function edit_user($id, $email, $province, $district, $role) {
+        $sql = "UPDATE staff_login SET 
+                    email = :email, 
+                    ou_province = :ou_province, 
+                    ou_district = :ou_district, 
+                    role = :role
+                WHERE id = :id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':ou_region' => $region,':ou_council' => $council,':email' => $email,':role' => $role, ':id'=>$id); 
-        //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-       
-        return  $query->execute($parameters);
+        $query->bindValue(':email', $email);
+        $query->bindValue(':ou_province', $province ?: null);
+        $query->bindValue(':ou_district', $district ?: null);
+        $query->bindValue(':role', $role);
+        $query->bindValue(':id', $id, PDO::PARAM_INT);
+        return $query->execute();
     }
-     
+
+
     public function delete_user($id){
         
         $sql = "DELETE FROM staff_login where id=:id";
@@ -90,10 +96,10 @@ class Model
      ** For user navigation, see sections based on whether your council is treating
      */
 
-     public function is_council_treating_ifa($council){
-        $sql = "SELECT ifa_treat FROM microplan_2025 WHERE council =:council";
+     public function is_council_treating_ifa($district){
+        $sql = "SELECT ivm_treat FROM microplan_2025 WHERE district =:district";
         $query = $this->db->prepare($sql);
-        $parameters = array(':council' => $council); 
+        $parameters = array(':district' => $district); 
         $query->execute($parameters);
         return $query->fetch();
     }
@@ -106,16 +112,34 @@ class Model
     }
 
   /** ---------------- Geographies Listing-------------------- **/
+    public function province_list() 
+    {
+    $sql = "SELECT DISTINCT(province) 
+            FROM microplan_2025 
+            WHERE province IS NOT NULL 
+            ORDER BY province ASC";
+    
+    $query = $this->db->prepare($sql);
+    $query->execute();
+    
+    return $query->fetchAll();
+ }
 
-    public function councils_list($region){
-        $sql = "SELECT DISTINCT(y.councils) FROM geographies g RIGHT JOIN microplan_2025 y ON g.region = y.region WHERE g.region  = :region ORDER BY council ASC";
+
+    public function districts_list($province) 
+    {
+        $sql = "SELECT DISTINCT district 
+                FROM microplan_2025 
+                WHERE province = :province 
+                ORDER BY district ASC";
         
         $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region); 
+        $parameters = array(':province' => $province); 
         $query->execute($parameters);
         
         return $query->fetchAll();
     }
+
 
     //This is where councils are more than one for the submissions page for DTW
     public function facilities_list($councils) {
