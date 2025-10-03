@@ -25,25 +25,48 @@ class home extends Controller
 
     }
 
-    public function index() {
+    public function index()
+    {
+        if ($this->model === null) {
+            echo "Model not loaded properly!";
+            exit();
+        }
+
         $role_raw = $this->getRole();
         $role = $role_raw !== null ? strtolower($role_raw) : ''; 
 
-        $council = $this->get_user_council();
-        $treating_ifa_stdClass = $this->model->is_council_treating_ifa($council);
+        // Fetch all provinces
+        $provinces = $this->model->province_list();
 
-        if ($role === 'program' || $role === 'admin') {
-            $treating_ifa = 0;
-        } else {
-            $treating_ifa = $treating_ifa_stdClass->ifa_treat ?? 0; // safe null check
+        // Prepare array to hold districts grouped by province
+        $districtsByProvince = [];
+
+        foreach ($provinces as $province) {
+            $provinceName = $province['province'];
+            $districts = $this->model->districts_list($provinceName);
+
+            // Add treatment info for each district if not admin/program
+            foreach ($districts as &$district) {
+                if ($role === 'program' || $role === 'admin') {
+                    $district['ONCHO']   = 0;
+                    $district['STH']     = 0;
+                    $district['SCHISTO'] = 0;
+                } else {
+                    $treatments = $this->model->getTreatmentsByDistrict($district['district']);
+                    $district['ONCHO']   = $treatments['ONCHO'] ?? 0;
+                    $district['STH']     = $treatments['STH'] ?? 0;
+                    $district['SCHISTO'] = $treatments['SCHISTO'] ?? 0;
+                }
+            }
+
+            $districtsByProvince[$provinceName] = $districts;
         }
 
-        // load views
+        // Load views
         require APP . 'view/_templates/header.php';
         require APP . 'view/home/index.php';
         require APP . 'view/_templates/footer.php';
     }
-
 
     public function edit_hf_list_dtw() {
 

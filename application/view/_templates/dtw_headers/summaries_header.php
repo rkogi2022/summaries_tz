@@ -60,39 +60,69 @@
         background-color: #ecfafb;
         border-bottom: 3px solid #05545a;
       }
+
+            .dropdown {
+        position: relative;
+        display: inline-block;
+      }
+
+      .dropdown-toggle {
+        cursor: pointer;
+        display: inline-block;
+      }
+
+      .dropdown-content {
+        display: none;
+        position: absolute;
+        background-color: #fff;
+        min-width: 180px;
+        box-shadow: 0px 8px 16px rgba(0,0,0,0.15);
+        z-index: 1000;
+        border-radius: 5px;
+      }
+
+      .dropdown-content a {
+        display: block;
+        padding: 10px 15px;
+        color: #20253a;
+        text-decoration: none;
+        font-size: 14px;
+        font-family: ArchivoBlack;
+      }
+
+      .dropdown-content a:hover {
+        background-color: #ecfafb;
+      }
+
+      .dropdown:hover .dropdown-content {
+        display: block;
+      }
     </style>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 </head>
 <body>
   <div class="top-nav dfaicjcsbg2" >
-
     <a href="<?php echo URL; ?>home/index">
       <img src="<?php echo URL; ?>img/ea_logo.png" alt="logo" style="padding: 10px; width: 150px; height: auto;">
     </a>
-
-    <div>
+    <div >
       <a href="<?php echo URL; ?>home/index" class="nav-option" style="padding:.8rem 1rem">HOME</a>
-
-      <?php if ($role == 'district'): ?>
-        <a href="<?php echo URL; ?>submissions_dtw/index" class="nav-option">SUBMISSIONS</a>
-      <?php endif; ?>
-
-      <?php if ($role !== 'district'): ?>
-        <a href="<?php echo URL; ?>treatment_summary/index" class="nav-option ">TREATMENT FORM</a>
-      <?php endif; ?>
-      
-      <a href="<?php echo URL; ?>summaries_dtw/index" class="nav-option active">SUMMARIES</a>
-      
-      <?php if ($role !== 'district'): ?>
-        <a href="<?php echo URL; ?>home/edit_hf_list_dtw" class="nav-option" >HF LISTING</a>  
-      <?php endif; ?>
+        <div class="dropdown">
+      <a href="javascript:void(0);" class="nav-option dropdown-toggle">TREATMENT FORM <i class="fas fa-caret-down"></i></a>
+      <div class="dropdown-content">
+        <a href="<?php echo URL; ?>district/index">DISTRICT</a>
+        <a href="<?php echo URL; ?>healthfacility/index">HEALTH FACILITY</a>
+      </div>
     </div>
-    
+      <a href="<?php echo URL; ?>healthfacility/submissions" class="nav-option ">SUBMISSIONS</a>
+
+
+    </div>
     <div class="dfaicjcsbg2">
       <p style="font-size:14px; font-weight:bold;">Welcome, <?php echo isset($_SESSION['user']) ? htmlspecialchars($_SESSION['user']) : ""; ?>.</p>
       <a href="<?php echo URL; ?>login/logout" class="bt-logout ">LOGOUT</a>
     </div>
-  
+   
   </div>
 

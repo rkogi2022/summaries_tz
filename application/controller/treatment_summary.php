@@ -6,7 +6,7 @@ class treatment_summary extends Controller
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        return  $_SESSION['region'];
+        return  $_SESSION['province'];
     }
 
     function getRole(){
@@ -39,7 +39,7 @@ class treatment_summary extends Controller
 
         // load views
         require APP . 'view/_templates/dtw_headers/treatment_header.php';
-        require APP . 'view/treatment_summary.php';
+        require APP . 'view/dtw_treatment_forms/district_form.php';
         require APP . 'view/_templates/footer.php';
     }
 

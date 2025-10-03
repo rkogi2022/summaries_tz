@@ -91,27 +91,7 @@ class Model
         return  $query->execute($parameters);
     }
 
-    
-    /**
-     ** For user navigation, see sections based on whether your council is treating
-     */
-
-     public function is_council_treating_ifa($district){
-        $sql = "SELECT ivm_treat FROM microplan_2025 WHERE district =:district";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district); 
-        $query->execute($parameters);
-        return $query->fetch();
-    }
-    public function get_dtw_protocols_treating($council){
-        $sql = "SELECT pzq_treat,abz_treat FROM microplan_2025 WHERE council =:council";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':council' => $council); 
-        $query->execute($parameters);
-        return $query->fetch();
-    }
-
-  /** ---------------- Geographies Listing-------------------- **/
+      /** ---------------- Geographies Listing-------------------- **/
     public function province_list() 
     {
     $sql = "SELECT DISTINCT(province) 
@@ -122,7 +102,7 @@ class Model
     $query = $this->db->prepare($sql);
     $query->execute();
     
-    return $query->fetchAll();
+    return $query->fetchAll(PDO::FETCH_ASSOC);
  }
 
 
@@ -137,1010 +117,1250 @@ class Model
         $parameters = array(':province' => $province); 
         $query->execute($parameters);
         
-        return $query->fetchAll();
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
-    //This is where councils are more than one for the submissions page for DTW
-    public function facilities_list($councils) {
-        // Check if the input is a JSON string or a regular string
-        $isJson = json_decode($councils, true);
-
-        // If it's a valid JSON string, decode it into an array
-        if (json_last_error() === JSON_ERROR_NONE && is_array($isJson)) {
-            $councilsArray = $isJson;
-        } else {
-            // Otherwise, treat it as a single string and convert it to an array
-            $councilsArray = [$councils];
-        }
-
-        // Convert array into a comma-separated string of quoted values
-        $councils_string = implode(",", array_map(function($item) {
-            return "'" . htmlspecialchars($item, ENT_QUOTES) . "'";
-        }, $councilsArray));
-
-        $sql = "SELECT g.council, hfacility_name, abz_treat, pzq_treat 
+    public function getAllHFs($district)
+    {
+        $sql = "SELECT g.no AS id, g.hfacility_name, y.district 
                 FROM geographies g
-                JOIN microplan_2025 y ON g.council = y.council
-                WHERE g.council IN ($councils_string) AND g.user_removed = 0
-                ORDER BY hfacility_name ASC";
-
-        $query = $this->db->prepare($sql);
-        $query->execute();
-
-        return $query->fetchAll();
-    }
-
-    public function getAllHFs($district){
-        $sql = "SELECT g.hfacility_name, y.district 
-                FROM geographies g
-                JOIN microplan_2024 y ON g.district = y.district 
-                WHERE g.district = :district AND g.user_removed = 0
+                JOIN microplan_2025 y ON g.district = y.district 
+                WHERE g.district = :district 
+                AND g.user_removed = 0
                 ORDER BY g.hfacility_name ASC;";
 
         $query = $this->db->prepare($sql);
         $parameters = array(':district' => $district); 
         $query->execute($parameters);
 
-        return $query->fetchAll();
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    //need to pass the month and year as the parameters for    
-    public function getAllUnsubmittedHFs($district, $month, $year){
-        $sql = "SELECT g.hfacility_name, s.reporting_month, s.reporting_year
-                FROM 
-                    geographies g 
-                LEFT JOIN 
-                    submissions_ifa s 
-                ON 
-                    g.hfacility_name = s.health_facility_name 
-                    AND s.reporting_month = :month 
-                    AND s.reporting_year = :year
-                WHERE 
-                    g.district = :district
-                    AND g.user_removed = 0
-                    AND s.health_facility_name IS NULL
-                ORDER BY 
-                    g.hfacility_name";
-
+      /** ---------------- DISTRICT AND WHAT THEY ARE TREATING-------------------- **/
+          // Check if a district is treating SCHISTO (PZQ)
+    public function isSchisto($district) 
+    {
+        $sql = "SELECT pzq_treat FROM microplan_2025 WHERE district = :district LIMIT 1";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district,':month' => $month,':year' => $year); 
-        $query->execute($parameters);
+        $query->execute([':district' => $district]);
+        $result = $query->fetch(PDO::FETCH_ASSOC);
 
-        return $query->fetchAll();
+        return $result && $result['pzq_treat'] == 1;
     }
 
-    // Get all HFs with unsubmitted commodity stock reports for a particular month   
-    public function getAllUnsubmittedStockHFs($district, $month, $year){
-        $sql = "SELECT g.hfacility_name, s.reporting_month, s.reporting_year
-                FROM 
-                    geographies g 
-                LEFT JOIN 
-                    submissions_stock s 
-                ON 
-                    g.hfacility_name = s.health_facility_name 
-                    AND s.reporting_month = :month 
-                    AND s.reporting_year = :year
-                WHERE 
-                    g.district = :district
-                    AND g.user_removed = 0
-                    AND s.health_facility_name IS NULL
-                ORDER BY 
-                    g.hfacility_name";
-
+    // Check if a district is treating ONCHO (IVM)
+    public function isOncho($district) 
+    {
+        $sql = "SELECT ivm_treat FROM microplan_2025 WHERE district = :district LIMIT 1";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district,':month' => $month,':year' => $year); 
-        $query->execute($parameters);
+        $query->execute([':district' => $district]);
+        $result = $query->fetch(PDO::FETCH_ASSOC);
 
-        return $query->fetchAll();
-    }   
-
-  /** ---------------- EDITING HF LIST -------------------- **/
-
-    public function districts_list_all($region){
-        $sql = "SELECT DISTINCT(district) 
-                FROM geographies g 
-                WHERE g.region  = :region 
-                ORDER BY district ASC";
-        
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region); 
-        $query->execute($parameters);
-        
-        return $query->fetchAll();
+        return $result && $result['ivm_treat'] == 1;
     }
 
-    public function facilities_list_all($district){
-        $sql = "SELECT no, hfacility_name, hsector_type, ta_name
-                FROM geographies g 
-                WHERE g.district = :district AND user_removed = 0
-                ORDER BY hfacility_name ASC";
-        
+    // Check if a district is treating STH (ALB)
+    public function isSTH($district) 
+    {
+        $sql = "SELECT alb_treat FROM microplan_2025 WHERE district = :district LIMIT 1";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district); 
-        $query->execute($parameters);
-        
-        return $query->fetchAll();
+        $query->execute([':district' => $district]);
+        $result = $query->fetch(PDO::FETCH_ASSOC);
+
+        return $result && $result['alb_treat'] == 1;
     }
 
-    public function update_health_facility($data) {
-        $sql = "UPDATE geographies 
-                SET hfacility_name = :hfacility_name, hsector_type = :hsector_type, ta_name = :ta_name
-                WHERE no = :no";
-     
-        $parameters = array(
-            ':hfacility_name' => $data['hfacility_name'],
-            ':hsector_type' => $data['hsector_type'],
-            ':ta_name' => $data['ta_name'],
-            ':no' => $data['no']
-        );
-        
+    // Optional: get all treatments for a district
+    public function getTreatmentsByDistrict($district) 
+    {
+        $sql = "SELECT ivm_treat, alb_treat, pzq_treat FROM microplan_2025 WHERE district = :district LIMIT 1";
         $query = $this->db->prepare($sql);
+        $query->execute([':district' => $district]);
+        $result = $query->fetch(PDO::FETCH_ASSOC);
 
-        // Loop through parameters and bind them dynamically. Ensures NULL ta values are passed correctly using PDO::PARAM_NULL
-        foreach ($parameters as $key => $value) {
-            $query->bindValue($key, $value, is_null($value) ? PDO::PARAM_NULL : PDO::PARAM_STR);
-        }
+        if (!$result) return null;
 
-        return $query->execute();
+        return [
+            'ONCHO'   => (bool)$result['ivm_treat'],
+            'STH'     => (bool)$result['alb_treat'],
+            'SCHISTO' => (bool)$result['pzq_treat']
+        ];
     }
 
-    public function delete_health_facility($facilityId) {
-        // Set user_removed to 1 to indicate the facility is removed
-        $sql = "UPDATE geographies
-                SET user_removed = 1 
-                WHERE no = :no";
+     /** ---------------- DISTRICT SUMMARY FORM SUBMITTING DATA MODULARY-------------------- **/
+     //adding data to district summary form
+     //General details
+    public function addGeneralDetail($data)
+    {
+        $sql = "INSERT INTO dtw_district_submissions
+                (disease, council_name, council_number, region, mda_start_date, mda_end_date, created)
+                VALUES
+                (:disease, :council_name, :council_number, :region, :mda_start_date, :mda_end_date, NOW())";
 
         $query = $this->db->prepare($sql);
-        $parameters = array(':no' => $facilityId);
+        $parameters = [
+            ':disease'        => $data['disease'],
+            ':council_name'   => $data['council_name'],
+            ':council_number' => $data['council_number'],
+            ':region'         => $data['region'],
+            ':mda_start_date' => $data['mda_start_date'],
+            ':mda_end_date'   => $data['mda_end_date'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //general statistics
+    public function addGeneralStatistics($data) {
+        $sql = "INSERT INTO dtw_district_submissions 
+                (num_hospitals, num_health_centers, num_dispensaries, num_zones, num_wards, 
+                num_mitaa, num_hamlets, num_posts, num_primary_schools) 
+                VALUES 
+                (:num_hospitals, :num_health_centers, :num_dispensaries, :num_zones, :num_wards, 
+                :num_mitaa, :num_hamlets, :num_posts, :num_primary_schools)";
+        
+        $query = $this->db->prepare($sql);
+        $parameters = [
+            ':num_hospitals'       => $data['num_hospitals'],
+            ':num_health_centers'  => $data['num_health_centers'],
+            ':num_dispensaries'    => $data['num_dispensaries'],
+            ':num_zones'           => $data['num_zones'],
+            ':num_wards'           => $data['num_wards'],
+            ':num_mitaa'           => $data['num_mitaa'],
+            ':num_hamlets'         => $data['num_hamlets'],
+            ':num_posts'           => $data['num_posts'],
+            ':num_primary_schools' => $data['num_primary_schools'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //advocacy & social mobilization
+    public function addAdvocacySocialMobilization($data) {
+        $sql = "INSERT INTO dtw_district_submissions 
+                (people_reached_cmt_fem, people_reached_cmt_male, people_reached_cmt_total,
+                people_reached_phc_fem, people_reached_phc_male, people_reached_phc_total,
+                people_reached_wdc_fem, people_reached_wdc_male, people_reached_wdc_total,
+                people_reached_other_fem, people_reached_other_male, people_reached_other_total,
+                people_reached_total_fem, people_reached_total_male, people_reached_total_total,
+                meetings_cmt, meetings_phc, meetings_wdc, meetings_other, meetings_total,
+                other_advocacy_activities) 
+                VALUES 
+                (:people_reached_cmt_fem, :people_reached_cmt_male, :people_reached_cmt_total,
+                :people_reached_phc_fem, :people_reached_phc_male, :people_reached_phc_total,
+                :people_reached_wdc_fem, :people_reached_wdc_male, :people_reached_wdc_total,
+                :people_reached_other_fem, :people_reached_other_male, :people_reached_other_total,
+                :people_reached_total_fem, :people_reached_total_male, :people_reached_total_total,
+                :meetings_cmt, :meetings_phc, :meetings_wdc, :meetings_other, :meetings_total,
+                :other_advocacy_activities)";
+
+        $query = $this->db->prepare($sql);
+        $parameters = [
+            ':people_reached_cmt_fem'   => $data['people_reached_cmt_fem'],
+            ':people_reached_cmt_male'  => $data['people_reached_cmt_male'],
+            ':people_reached_cmt_total' => $data['people_reached_cmt_total'],
+            ':people_reached_phc_fem'   => $data['people_reached_phc_fem'],
+            ':people_reached_phc_male'  => $data['people_reached_phc_male'],
+            ':people_reached_phc_total' => $data['people_reached_phc_total'],
+            ':people_reached_wdc_fem'   => $data['people_reached_wdc_fem'],
+            ':people_reached_wdc_male'  => $data['people_reached_wdc_male'],
+            ':people_reached_wdc_total' => $data['people_reached_wdc_total'],
+            ':people_reached_other_fem'   => $data['people_reached_other_fem'],
+            ':people_reached_other_male'  => $data['people_reached_other_male'],
+            ':people_reached_other_total' => $data['people_reached_other_total'],
+            ':people_reached_total_fem'   => $data['people_reached_total_fem'],
+            ':people_reached_total_male'  => $data['people_reached_total_male'],
+            ':people_reached_total_total' => $data['people_reached_total_total'],
+            ':meetings_cmt'    => $data['meetings_cmt'],
+            ':meetings_phc'    => $data['meetings_phc'],
+            ':meetings_wdc'    => $data['meetings_wdc'],
+            ':meetings_other'  => $data['meetings_other'],
+            ':meetings_total'  => $data['meetings_total'],
+            ':other_advocacy_activities' => $data['other_advocacy_activities'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //training
+    public function addTraining($data) {
+        $sql = "INSERT INTO dtw_district_submissions 
+                (ntd_staff_fem, ntd_staff_male, ntd_staff_total,
+                district_tot_new_fem, district_tot_new_male, district_tot_new_total,
+                district_tot_retrained_fem, district_tot_retrained_male, district_tot_retrained_total,
+                frontline_hw_new_fem, frontline_hw_new_male, frontline_hw_new_total,
+                frontline_hw_retrained_fem, frontline_hw_retrained_male, frontline_hw_retrained_total,
+                cdd_new_fem, cdd_new_male, cdd_new_total,
+                cdd_retrained_fem, cdd_retrained_male, cdd_retrained_total,
+                teachers_new_fem, teachers_new_male, teachers_new_total,
+                teachers_retrained_fem, teachers_retrained_male, teachers_retrained_total,
+                iec_fem, iec_male, iec_total) 
+                VALUES 
+                (:ntd_staff_fem, :ntd_staff_male, :ntd_staff_total,
+                :district_tot_new_fem, :district_tot_new_male, :district_tot_new_total,
+                :district_tot_retrained_fem, :district_tot_retrained_male, :district_tot_retrained_total,
+                :frontline_hw_new_fem, :frontline_hw_new_male, :frontline_hw_new_total,
+                :frontline_hw_retrained_fem, :frontline_hw_retrained_male, :frontline_hw_retrained_total,
+                :cdd_new_fem, :cdd_new_male, :cdd_new_total,
+                :cdd_retrained_fem, :cdd_retrained_male, :cdd_retrained_total,
+                :teachers_new_fem, :teachers_new_male, :teachers_new_total,
+                :teachers_retrained_fem, :teachers_retrained_male, :teachers_retrained_total,
+                :iec_fem, :iec_male, :iec_total)";
+
+        $query = $this->db->prepare($sql);
+        $parameters = [
+            ':ntd_staff_fem' => $data['ntd_staff_fem'],
+            ':ntd_staff_male' => $data['ntd_staff_male'],
+            ':ntd_staff_total' => $data['ntd_staff_total'],
+
+            ':district_tot_new_fem' => $data['district_tot_new_fem'],
+            ':district_tot_new_male' => $data['district_tot_new_male'],
+            ':district_tot_new_total' => $data['district_tot_new_total'],
+
+            ':district_tot_retrained_fem' => $data['district_tot_retrained_fem'],
+            ':district_tot_retrained_male' => $data['district_tot_retrained_male'],
+            ':district_tot_retrained_total' => $data['district_tot_retrained_total'],
+
+            ':frontline_hw_new_fem' => $data['frontline_hw_new_fem'],
+            ':frontline_hw_new_male' => $data['frontline_hw_new_male'],
+            ':frontline_hw_new_total' => $data['frontline_hw_new_total'],
+
+            ':frontline_hw_retrained_fem' => $data['frontline_hw_retrained_fem'],
+            ':frontline_hw_retrained_male' => $data['frontline_hw_retrained_male'],
+            ':frontline_hw_retrained_total' => $data['frontline_hw_retrained_total'],
+
+            ':cdd_new_fem' => $data['cdd_new_fem'],
+            ':cdd_new_male' => $data['cdd_new_male'],
+            ':cdd_new_total' => $data['cdd_new_total'],
+
+            ':cdd_retrained_fem' => $data['cdd_retrained_fem'],
+            ':cdd_retrained_male' => $data['cdd_retrained_male'],
+            ':cdd_retrained_total' => $data['cdd_retrained_total'],
+
+            ':teachers_new_fem' => $data['teachers_new_fem'],
+            ':teachers_new_male' => $data['teachers_new_male'],
+            ':teachers_new_total' => $data['teachers_new_total'],
+
+            ':teachers_retrained_fem' => $data['teachers_retrained_fem'],
+            ':teachers_retrained_male' => $data['teachers_retrained_male'],
+            ':teachers_retrained_total' => $data['teachers_retrained_total'],
+
+            ':iec_fem' => $data['iec_fem'],
+            ':iec_male' => $data['iec_male'],
+            ':iec_total' => $data['iec_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //population data
+    public function addPopulation($data) 
+    {
+        $sql = "INSERT INTO dtw_district_submissions 
+                (total_population_female, total_population_male, total_population_total,
+                children_0_5_female, children_0_5_male, children_0_5_total,
+                enrolled_children_female, enrolled_children_male, enrolled_children_total,
+                non_enrolled_children_female, non_enrolled_children_male, non_enrolled_children_total,
+                total_school_children_female, total_school_children_male, total_school_children_total)
+                VALUES
+                (:total_population_female, :total_population_male, :total_population_total,
+                :children_0_5_female, :children_0_5_male, :children_0_5_total,
+                :enrolled_children_female, :enrolled_children_male, :enrolled_children_total,
+                :non_enrolled_children_female, :non_enrolled_children_male, :non_enrolled_children_total,
+                :total_school_children_female, :total_school_children_male, :total_school_children_total)";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':total_population_female'       => $data['total_population_female'],
+            ':total_population_male'         => $data['total_population_male'],
+            ':total_population_total'        => $data['total_population_total'],
+
+            ':children_0_5_female'           => $data['children_0_5_female'],
+            ':children_0_5_male'             => $data['children_0_5_male'],
+            ':children_0_5_total'            => $data['children_0_5_total'],
+
+            ':enrolled_children_female'      => $data['enrolled_children_female'],
+            ':enrolled_children_male'        => $data['enrolled_children_male'],
+            ':enrolled_children_total'       => $data['enrolled_children_total'],
+
+            ':non_enrolled_children_female'  => $data['non_enrolled_children_female'],
+            ':non_enrolled_children_male'    => $data['non_enrolled_children_male'],
+            ':non_enrolled_children_total'   => $data['non_enrolled_children_total'],
+
+            ':total_school_children_female'  => $data['total_school_children_female'],
+            ':total_school_children_male'    => $data['total_school_children_male'],
+            ':total_school_children_total'   => $data['total_school_children_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //coverage
+    public function addCoverage($data) {
+        $sql = "INSERT INTO dtw_district_submissions
+                (treated_fem_ivm, treated_male_ivm, treated_total_ivm,
+                treated_fem_alb, treated_male_alb, treated_total_alb,
+                treated_fem_pzq, treated_male_pzq, treated_total_pzq,
+                
+                coverage_percent_ivm, coverage_percent_alb, coverage_percent_pzq,
+                
+                sae_fem_ivm, sae_male_ivm, sae_total_ivm,
+                sae_fem_alb, sae_male_alb, sae_total_alb,
+                sae_fem_pzq, sae_male_pzq, sae_total_pzq,
+                
+                sae_percent_ivm, sae_percent_alb, sae_percent_pzq,
+                
+                inked_fem_ivm, inked_male_ivm, inked_total_ivm,
+                inked_fem_alb, inked_male_alb, inked_total_alb,
+                inked_fem_pzq, inked_male_pzq, inked_total_pzq,
+                
+                inked_percent_ivm, inked_percent_alb, inked_percent_pzq)
+                VALUES
+                (:treated_fem_ivm, :treated_male_ivm, :treated_total_ivm,
+                :treated_fem_alb, :treated_male_alb, :treated_total_alb,
+                :treated_fem_pzq, :treated_male_pzq, :treated_total_pzq,
+                
+                :coverage_percent_ivm, :coverage_percent_alb, :coverage_percent_pzq,
+                
+                :sae_fem_ivm, :sae_male_ivm, :sae_total_ivm,
+                :sae_fem_alb, :sae_male_alb, :sae_total_alb,
+                :sae_fem_pzq, :sae_male_pzq, :sae_total_pzq,
+                
+                :sae_percent_ivm, :sae_percent_alb, :sae_percent_pzq,
+                
+                :inked_fem_ivm, :inked_male_ivm, :inked_total_ivm,
+                :inked_fem_alb, :inked_male_alb, :inked_total_alb,
+                :inked_fem_pzq, :inked_male_pzq, :inked_total_pzq,
+                
+                :inked_percent_ivm, :inked_percent_alb, :inked_percent_pzq)";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':treated_fem_ivm' => $data['treated_fem_ivm'],
+            ':treated_male_ivm' => $data['treated_male_ivm'],
+            ':treated_total_ivm' => $data['treated_total_ivm'],
+
+            ':treated_fem_alb' => $data['treated_fem_alb'],
+            ':treated_male_alb' => $data['treated_male_alb'],
+            ':treated_total_alb' => $data['treated_total_alb'],
+
+            ':treated_fem_pzq' => $data['treated_fem_pzq'],
+            ':treated_male_pzq' => $data['treated_male_pzq'],
+            ':treated_total_pzq' => $data['treated_total_pzq'],
+
+            ':coverage_percent_ivm' => $data['coverage_percent_ivm'],
+            ':coverage_percent_alb' => $data['coverage_percent_alb'],
+            ':coverage_percent_pzq' => $data['coverage_percent_pzq'],
+
+            ':sae_fem_ivm' => $data['sae_fem_ivm'],
+            ':sae_male_ivm' => $data['sae_male_ivm'],
+            ':sae_total_ivm' => $data['sae_total_ivm'],
+
+            ':sae_fem_alb' => $data['sae_fem_alb'],
+            ':sae_male_alb' => $data['sae_male_alb'],
+            ':sae_total_alb' => $data['sae_total_alb'],
+
+            ':sae_fem_pzq' => $data['sae_fem_pzq'],
+            ':sae_male_pzq' => $data['sae_male_pzq'],
+            ':sae_total_pzq' => $data['sae_total_pzq'],
+
+            ':sae_percent_ivm' => $data['sae_percent_ivm'],
+            ':sae_percent_alb' => $data['sae_percent_alb'],
+            ':sae_percent_pzq' => $data['sae_percent_pzq'],
+
+            ':inked_fem_ivm' => $data['inked_fem_ivm'],
+            ':inked_male_ivm' => $data['inked_male_ivm'],
+            ':inked_total_ivm' => $data['inked_total_ivm'],
+
+            ':inked_fem_alb' => $data['inked_fem_alb'],
+            ':inked_male_alb' => $data['inked_male_alb'],
+            ':inked_total_alb' => $data['inked_total_alb'],
+
+            ':inked_fem_pzq' => $data['inked_fem_pzq'],
+            ':inked_male_pzq' => $data['inked_male_pzq'],
+            ':inked_total_pzq' => $data['inked_total_pzq'],
+
+            ':inked_percent_ivm' => $data['inked_percent_ivm'],
+            ':inked_percent_alb' => $data['inked_percent_alb'],
+            ':inked_percent_pzq' => $data['inked_percent_pzq'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //medicines
+    public function addMedicines($data) {
+        $sql = "INSERT INTO dtw_district_submissions
+                (ivm_opening_balance, alb_opening_balance, pzq_opening_balance,
+                ivm_received, alb_received, pzq_received,
+                ivm_total, alb_total, pzq_total,
+                ivm_used, alb_used, pzq_used,
+                ivm_damaged_lost, alb_damaged_lost, pzq_damaged_lost,
+                ivm_remaining, alb_remaining, pzq_remaining,
+                ivm_batch_number, alb_batch_number, pzq_batch_number,
+                ivm_expiry_date, alb_expiry_date, pzq_expiry_date)
+                VALUES
+                (:ivm_opening_balance, :alb_opening_balance, :pzq_opening_balance,
+                :ivm_received, :alb_received, :pzq_received,
+                :ivm_total, :alb_total, :pzq_total,
+                :ivm_used, :alb_used, :pzq_used,
+                :ivm_damaged_lost, :alb_damaged_lost, :pzq_damaged_lost,
+                :ivm_remaining, :alb_remaining, :pzq_remaining,
+                :ivm_batch_number, :alb_batch_number, :pzq_batch_number,
+                :ivm_expiry_date, :alb_expiry_date, :pzq_expiry_date)";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':ivm_opening_balance' => $data['ivm_opening_balance'],
+            ':alb_opening_balance' => $data['alb_opening_balance'],
+            ':pzq_opening_balance' => $data['pzq_opening_balance'],
+
+            ':ivm_received'        => $data['ivm_received'],
+            ':alb_received'        => $data['alb_received'],
+            ':pzq_received'        => $data['pzq_received'],
+
+            ':ivm_total'           => $data['ivm_total'],
+            ':alb_total'           => $data['alb_total'],
+            ':pzq_total'           => $data['pzq_total'],
+
+            ':ivm_used'            => $data['ivm_used'],
+            ':alb_used'            => $data['alb_used'],
+            ':pzq_used'            => $data['pzq_used'],
+
+            ':ivm_damaged_lost'    => $data['ivm_damaged_lost'],
+            ':alb_damaged_lost'    => $data['alb_damaged_lost'],
+            ':pzq_damaged_lost'    => $data['pzq_damaged_lost'],
+
+            ':ivm_remaining'       => $data['ivm_remaining'],
+            ':alb_remaining'       => $data['alb_remaining'],
+            ':pzq_remaining'       => $data['pzq_remaining'],
+
+            ':ivm_batch_number'    => $data['ivm_batch_number'],
+            ':alb_batch_number'    => $data['alb_batch_number'],
+            ':pzq_batch_number'    => $data['pzq_batch_number'],
+
+            ':ivm_expiry_date'     => $data['ivm_expiry_date'],
+            ':alb_expiry_date'     => $data['alb_expiry_date'],
+            ':pzq_expiry_date'     => $data['pzq_expiry_date'],
+        ];
+
+        return $query->execute($parameters);
+    }
+     //financial status
+    public function addFinancialStatus($data) {
+        $sql = "INSERT INTO dtw_district_submissions
+                (balance_brought_forward_rti, balance_brought_forward_crown, balance_brought_forward_sci,
+                balance_brought_forward_council, balance_brought_forward_other, balance_brought_forward_total,
+                cash_received_rti, cash_received_crown, cash_received_sci,
+                cash_received_council, cash_received_other, cash_received_total,
+                sub_total_rti, sub_total_crown, sub_total_sci,
+                sub_total_council, sub_total_other, sub_total_total,
+                advocacy_rti, advocacy_crown, advocacy_sci,
+                advocacy_council, advocacy_other, advocacy_total,
+                training_rti, training_crown, training_sci,
+                training_council, training_other, training_total,
+                mda_rti, mda_crown, mda_sci,
+                mda_council, mda_other, mda_total,
+                me_supervision_rti, me_supervision_crown, me_supervision_sci,
+                me_supervision_council, me_supervision_other, me_supervision_total,
+                other_rti, other_crown, other_sci,
+                other_council, other_other, other_total,
+                total_cost_rti, total_cost_crown, total_cost_sci,
+                total_cost_council, total_cost_other, total_cost_total,
+                balance_remaining_rti, balance_remaining_crown, balance_remaining_sci,
+                balance_remaining_council, balance_remaining_other, balance_remaining_total)
+                VALUES
+                (:balance_brought_forward_rti, :balance_brought_forward_crown, :balance_brought_forward_sci,
+                :balance_brought_forward_council, :balance_brought_forward_other, :balance_brought_forward_total,
+                :cash_received_rti, :cash_received_crown, :cash_received_sci,
+                :cash_received_council, :cash_received_other, :cash_received_total,
+                :sub_total_rti, :sub_total_crown, :sub_total_sci,
+                :sub_total_council, :sub_total_other, :sub_total_total,
+                :advocacy_rti, :advocacy_crown, :advocacy_sci,
+                :advocacy_council, :advocacy_other, :advocacy_total,
+                :training_rti, :training_crown, :training_sci,
+                :training_council, :training_other, :training_total,
+                :mda_rti, :mda_crown, :mda_sci,
+                :mda_council, :mda_other, :mda_total,
+                :me_supervision_rti, :me_supervision_crown, :me_supervision_sci,
+                :me_supervision_council, :me_supervision_other, :me_supervision_total,
+                :other_rti, :other_crown, :other_sci,
+                :other_council, :other_other, :other_total,
+                :total_cost_rti, :total_cost_crown, :total_cost_sci,
+                :total_cost_council, :total_cost_other, :total_cost_total,
+                :balance_remaining_rti, :balance_remaining_crown, :balance_remaining_sci,
+                :balance_remaining_council, :balance_remaining_other, :balance_remaining_total)";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':balance_brought_forward_rti'       => $data['balance_brought_forward_rti'],
+            ':balance_brought_forward_crown'     => $data['balance_brought_forward_crown'],
+            ':balance_brought_forward_sci'       => $data['balance_brought_forward_sci'],
+            ':balance_brought_forward_council'   => $data['balance_brought_forward_council'],
+            ':balance_brought_forward_other'     => $data['balance_brought_forward_other'],
+            ':balance_brought_forward_total'     => $data['balance_brought_forward_total'],
+
+            ':cash_received_rti'                 => $data['cash_received_rti'],
+            ':cash_received_crown'               => $data['cash_received_crown'],
+            ':cash_received_sci'                 => $data['cash_received_sci'],
+            ':cash_received_council'             => $data['cash_received_council'],
+            ':cash_received_other'               => $data['cash_received_other'],
+            ':cash_received_total'               => $data['cash_received_total'],
+
+            ':sub_total_rti'                     => $data['sub_total_rti'],
+            ':sub_total_crown'                   => $data['sub_total_crown'],
+            ':sub_total_sci'                     => $data['sub_total_sci'],
+            ':sub_total_council'                 => $data['sub_total_council'],
+            ':sub_total_other'                   => $data['sub_total_other'],
+            ':sub_total_total'                   => $data['sub_total_total'],
+
+            ':activity_rti'                      => $data['activity_rti'],
+            ':activity_crown'                    => $data['activity_crown'],
+            ':activity_sci'                      => $data['activity_sci'],
+            ':activity_council'                  => $data['activity_council'],
+            ':activity_other'                    => $data['activity_other'],
+            ':activity_total'                    => $data['activity_total'],
+
+            ':advocacy_rti'                      => $data['advocacy_rti'],
+            ':advocacy_crown'                    => $data['advocacy_crown'],
+            ':advocacy_sci'                      => $data['advocacy_sci'],
+            ':advocacy_council'                  => $data['advocacy_council'],
+            ':advocacy_other'                    => $data['advocacy_other'],
+            ':advocacy_total'                    => $data['advocacy_total'],
+
+            ':training_rti'                      => $data['training_rti'],
+            ':training_crown'                    => $data['training_crown'],
+            ':training_sci'                      => $data['training_sci'],
+            ':training_council'                  => $data['training_council'],
+            ':training_other'                    => $data['training_other'],
+            ':training_total'                    => $data['training_total'],
+
+            ':mda_rti'                            => $data['mda_rti'],
+            ':mda_crown'                          => $data['mda_crown'],
+            ':mda_sci'                            => $data['mda_sci'],
+            ':mda_council'                        => $data['mda_council'],
+            ':mda_other'                          => $data['mda_other'],
+            ':mda_total'                          => $data['mda_total'],
+
+            ':me_supervision_rti'                 => $data['me_supervision_rti'],
+            ':me_supervision_crown'               => $data['me_supervision_crown'],
+            ':me_supervision_sci'                 => $data['me_supervision_sci'],
+            ':me_supervision_council'             => $data['me_supervision_council'],
+            ':me_supervision_other'               => $data['me_supervision_other'],
+            ':me_supervision_total'               => $data['me_supervision_total'],
+
+            ':other_rti'                          => $data['other_rti'],
+            ':other_crown'                        => $data['other_crown'],
+            ':other_sci'                          => $data['other_sci'],
+            ':other_council'                      => $data['other_council'],
+            ':other_other'                        => $data['other_other'],
+            ':other_total'                        => $data['other_total'],
+
+            ':total_cost_rti'                      => $data['total_cost_rti'],
+            ':total_cost_crown'                    => $data['total_cost_crown'],
+            ':total_cost_sci'                      => $data['total_cost_sci'],
+            ':total_cost_council'                  => $data['total_cost_council'],
+            ':total_cost_other'                    => $data['total_cost_other'],
+            ':total_cost_total'                    => $data['total_cost_total'],
+
+            ':balance_remaining_rti'               => $data['balance_remaining_rti'],
+            ':balance_remaining_crown'             => $data['balance_remaining_crown'],
+            ':balance_remaining_sci'               => $data['balance_remaining_sci'],
+            ':balance_remaining_council'           => $data['balance_remaining_council'],
+            ':balance_remaining_other'             => $data['balance_remaining_other'],
+            ':balance_remaining_total'             => $data['balance_remaining_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+          /** ---------------- HEALTH FACILITY SUMMARY FORM SUBMITTING DATA MODULARY-------------------- **/
+    // adding data to the database
+     //General details
+    public function hfAddGeneralDetails($data) 
+    {
+        $sql = "INSERT INTO hfacility_general_data
+                (disease, hfacility_name, ward, district, region,
+                facility_level, registration_number, mda_start_date, mda_end_date)
+                VALUES
+                (:disease, :hfacility_name, :ward, :district, :region,
+                :facility_level, :registration_number, :mda_start_date, :mda_end_date)";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':disease'             => $data['disease'],
+            ':hfacility_name'      => $data['hfacility_name'],
+            ':ward'                => $data['ward'],
+            ':district'            => $data['district'],
+            ':region'              => $data['region'],
+            ':facility_level'      => $data['facility_level'],
+            ':registration_number' => $data['registration_number'],
+            ':mda_start_date'      => $data['mda_start_date'],
+            ':mda_end_date'        => $data['mda_end_date'],
+        ];
+
         return $query->execute($parameters);
     }
 
-    public function insert_health_facility($data) {
-        try {
-            // Generate the placeholders and column names for the $data array
-            $placeholders = rtrim(str_repeat('?, ', count($data)), ', ');
-            $columns = implode(", ", array_keys($data));
-            
-            $sql = "INSERT INTO geographies ($columns) VALUES ($placeholders)";
-            $query = $this->db->prepare($sql);
-            
-            $data_values = array_values($data); // Retrieve values of the data array
-            return $query->execute($data_values); // Execute the query with the values of the data array
+     //general statistics
+    public function hfAddGeneralStatistics($data)
+    {
+        $sql = "INSERT INTO hfacility_general_statistics
+                (hfacility_id, number_of_villages, number_of_hamlets, number_of_households, number_of_primary_schools)
+                VALUES
+                (:hfacility_id, :number_of_villages, :number_of_hamlets, :number_of_households, :number_of_primary_schools)";
 
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id'          => $data['hfacility_id'], // comes from hfAddGeneralDetails insert ID
+            ':number_of_villages'    => $data['number_of_villages'],
+            ':number_of_hamlets'     => $data['number_of_hamlets'],
+            ':number_of_households'  => $data['number_of_households'],
+            ':number_of_primary_schools' => $data['number_of_primary_schools'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+     //advocacy & social mobilization
+    public function hfAddAdvocacy($data)
+    {
+        $sql = "INSERT INTO hfacility_advocacy (
+            hfacility_id,
+            villages_fem, villages_male, villages_total,
+            ward_fem, ward_male, ward_total,
+            councilors_fem, councilors_male, councilors_total,
+            citizens_fem, citizens_male, citizens_total,
+            total_fem, total_male, total_total,
+            meetings_villages, meetings_ward, meetings_councilors, meetings_citizens, meetings_total,
+            other_advocacy_activities
+        ) VALUES (
+            :hfacility_id,
+            :villages_fem, :villages_male, :villages_total,
+            :ward_fem, :ward_male, :ward_total,
+            :councilors_fem, :councilors_male, :councilors_total,
+            :citizens_fem, :citizens_male, :citizens_total,
+            :total_fem, :total_male, :total_total,
+            :meetings_villages, :meetings_ward, :meetings_councilors, :meetings_citizens, :meetings_total,
+            :other_advocacy_activities
+        )";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id' => $data['hfacility_id'],
+
+            ':villages_fem' => $data['villages_fem'],
+            ':villages_male' => $data['villages_male'],
+            ':villages_total' => $data['villages_total'],
+
+            ':ward_fem' => $data['ward_fem'],
+            ':ward_male' => $data['ward_male'],
+            ':ward_total' => $data['ward_total'],
+
+            ':councilors_fem' => $data['councilors_fem'],
+            ':councilors_male' => $data['councilors_male'],
+            ':councilors_total' => $data['councilors_total'],
+
+            ':citizens_fem' => $data['citizens_fem'],
+            ':citizens_male' => $data['citizens_male'],
+            ':citizens_total' => $data['citizens_total'],
+
+            ':total_fem' => $data['total_fem'],
+            ':total_male' => $data['total_male'],
+            ':total_total' => $data['total_total'],
+
+            ':meetings_villages' => $data['meetings_villages'],
+            ':meetings_ward' => $data['meetings_ward'],
+            ':meetings_councilors' => $data['meetings_councilors'],
+            ':meetings_citizens' => $data['meetings_citizens'],
+            ':meetings_total' => $data['meetings_total'],
+
+            ':other_advocacy_activities' => $data['other_advocacy_activities'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+     //training
+    public function hfAddTraining($data)
+    {
+        $sql = "INSERT INTO `hfacility_training` (
+            `hfacility_id`,
+            `frontline_hw_new_fem`, `frontline_hw_new_male`, `frontline_hw_new_total`,
+            `frontline_hw_retrained_fem`, `frontline_hw_retrained_male`, `frontline_hw_retrained_total`,
+            `teachers_new_fem`, `teachers_new_male`, `teachers_new_total`,
+            `teachers_retrained_fem`, `teachers_retrained_male`, `teachers_retrained_total`,
+            `drug_distributors_new_fem`, `drug_distributors_new_male`, `drug_distributors_new_total`,
+            `drug_distributors_retrained_fem`, `drug_distributors_retrained_male`, `drug_distributors_retrained_total`
+        ) VALUES (
+            :hfacility_id,
+            :frontline_hw_new_fem, :frontline_hw_new_male, :frontline_hw_new_total,
+            :frontline_hw_retrained_fem, :frontline_hw_retrained_male, :frontline_hw_retrained_total,
+            :teachers_new_fem, :teachers_new_male, :teachers_new_total,
+            :teachers_retrained_fem, :teachers_retrained_male, :teachers_retrained_total,
+            :drug_distributors_new_fem, :drug_distributors_new_male, :drug_distributors_new_total,
+            :drug_distributors_retrained_fem, :drug_distributors_retrained_male, :drug_distributors_retrained_total
+        )";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id' => $data['hfacility_id'],
+
+            ':frontline_hw_new_fem' => $data['frontline_hw_new_fem'],
+            ':frontline_hw_new_male' => $data['frontline_hw_new_male'],
+            ':frontline_hw_new_total' => $data['frontline_hw_new_total'],
+
+            ':frontline_hw_retrained_fem' => $data['frontline_hw_retrained_fem'],
+            ':frontline_hw_retrained_male' => $data['frontline_hw_retrained_male'],
+            ':frontline_hw_retrained_total' => $data['frontline_hw_retrained_total'],
+
+            ':teachers_new_fem' => $data['teachers_new_fem'],
+            ':teachers_new_male' => $data['teachers_new_male'],
+            ':teachers_new_total' => $data['teachers_new_total'],
+
+            ':teachers_retrained_fem' => $data['teachers_retrained_fem'],
+            ':teachers_retrained_male' => $data['teachers_retrained_male'],
+            ':teachers_retrained_total' => $data['teachers_retrained_total'],
+
+            ':drug_distributors_new_fem' => $data['drug_distributors_new_fem'],
+            ':drug_distributors_new_male' => $data['drug_distributors_new_male'],
+            ':drug_distributors_new_total' => $data['drug_distributors_new_total'],
+
+            ':drug_distributors_retrained_fem' => $data['drug_distributors_retrained_fem'],
+            ':drug_distributors_retrained_male' => $data['drug_distributors_retrained_male'],
+            ':drug_distributors_retrained_total' => $data['drug_distributors_retrained_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+     //population data
+    public function hfAddPopulation($data)
+    {
+        $sql = "INSERT INTO hfacility_population (
+            hfacility_id,
+            total_population_fem, total_population_male, total_population_total,
+            children_0_5_fem, children_0_5_male, children_0_5_total,
+            enrolled_children_fem, enrolled_children_male, enrolled_children_total,
+            non_enrolled_children_fem, non_enrolled_children_male, non_enrolled_children_total,
+            school_age_total_fem, school_age_total_male, school_age_total_total
+        ) VALUES (
+            :hfacility_id,
+            :total_population_fem, :total_population_male, :total_population_total,
+            :children_0_5_fem, :children_0_5_male, :children_0_5_total,
+            :enrolled_children_fem, :enrolled_children_male, :enrolled_children_total,
+            :non_enrolled_children_fem, :non_enrolled_children_male, :non_enrolled_children_total,
+            :school_age_total_fem, :school_age_total_male, :school_age_total_total
+        )";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id' => $data['hfacility_id'],
+
+            ':total_population_fem' => $data['total_population_fem'],
+            ':total_population_male' => $data['total_population_male'],
+            ':total_population_total' => $data['total_population_total'],
+
+            ':children_0_5_fem' => $data['children_0_5_fem'],
+            ':children_0_5_male' => $data['children_0_5_male'],
+            ':children_0_5_total' => $data['children_0_5_total'],
+
+            ':enrolled_children_fem' => $data['enrolled_children_fem'],
+            ':enrolled_children_male' => $data['enrolled_children_male'],
+            ':enrolled_children_total' => $data['enrolled_children_total'],
+
+            ':non_enrolled_children_fem' => $data['non_enrolled_children_fem'],
+            ':non_enrolled_children_male' => $data['non_enrolled_children_male'],
+            ':non_enrolled_children_total' => $data['non_enrolled_children_total'],
+
+            ':school_age_total_fem' => $data['school_age_total_fem'],
+            ':school_age_total_male' => $data['school_age_total_male'],
+            ':school_age_total_total' => $data['school_age_total_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+     //coverage
+    public function hfAddMDA($data)
+    {
+        $sql = "INSERT INTO `hfacility_mda` (
+            `hfacility_id`,
+            `ivm_fem`, `ivm_male`, `ivm_total`,
+            `alb_fem`, `alb_male`, `alb_total`,
+            `pzq_fem`, `pzq_male`, `pzq_total`,
+            `sae_ivm_fem`, `sae_ivm_male`, `sae_ivm_total`,
+            `sae_alb_fem`, `sae_alb_male`, `sae_alb_total`,
+            `sae_pzq_fem`, `sae_pzq_male`, `sae_pzq_total`,
+            `inked_ivm_fem`, `inked_ivm_male`, `inked_ivm_total`,
+            `inked_alb_fem`, `inked_alb_male`, `inked_alb_total`,
+            `inked_pzq_fem`, `inked_pzq_male`, `inked_pzq_total`
+        ) VALUES (
+            :hfacility_id,
+            :ivm_fem, :ivm_male, :ivm_total,
+            :alb_fem, :alb_male, :alb_total,
+            :pzq_fem, :pzq_male, :pzq_total,
+            :sae_ivm_fem, :sae_ivm_male, :sae_ivm_total,
+            :sae_alb_fem, :sae_alb_male, :sae_alb_total,
+            :sae_pzq_fem, :sae_pzq_male, :sae_pzq_total,
+            :inked_ivm_fem, :inked_ivm_male, :inked_ivm_total,
+            :inked_alb_fem, :inked_alb_male, :inked_alb_total,
+            :inked_pzq_fem, :inked_pzq_male, :inked_pzq_total
+        )";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id' => $data['hfacility_id'],
+
+            ':ivm_fem' => $data['ivm_fem'],
+            ':ivm_male' => $data['ivm_male'],
+            ':ivm_total' => $data['ivm_total'],
+
+            ':alb_fem' => $data['alb_fem'],
+            ':alb_male' => $data['alb_male'],
+            ':alb_total' => $data['alb_total'],
+
+            ':pzq_fem' => $data['pzq_fem'],
+            ':pzq_male' => $data['pzq_male'],
+            ':pzq_total' => $data['pzq_total'],
+
+            ':sae_ivm_fem' => $data['sae_ivm_fem'],
+            ':sae_ivm_male' => $data['sae_ivm_male'],
+            ':sae_ivm_total' => $data['sae_ivm_total'],
+
+            ':sae_alb_fem' => $data['sae_alb_fem'],
+            ':sae_alb_male' => $data['sae_alb_male'],
+            ':sae_alb_total' => $data['sae_alb_total'],
+
+            ':sae_pzq_fem' => $data['sae_pzq_fem'],
+            ':sae_pzq_male' => $data['sae_pzq_male'],
+            ':sae_pzq_total' => $data['sae_pzq_total'],
+
+            ':inked_ivm_fem' => $data['inked_ivm_fem'],
+            ':inked_ivm_male' => $data['inked_ivm_male'],
+            ':inked_ivm_total' => $data['inked_ivm_total'],
+
+            ':inked_alb_fem' => $data['inked_alb_fem'],
+            ':inked_alb_male' => $data['inked_alb_male'],
+            ':inked_alb_total' => $data['inked_alb_total'],
+
+            ':inked_pzq_fem' => $data['inked_pzq_fem'],
+            ':inked_pzq_male' => $data['inked_pzq_male'],
+            ':inked_pzq_total' => $data['inked_pzq_total'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+     //medicines
+    public function hfAddMeds($data)
+    {
+        $sql = "INSERT INTO `hfacility_drugs` (
+            `hfacility_id`,
+
+            `ivm_opening`, `alb_opening`, `pzq_opening`,
+            `ivm_received`, `alb_received`, `pzq_received`,
+            `ivm_used`, `alb_used`, `pzq_used`,
+            `ivm_damaged`, `alb_damaged`, `pzq_damaged`,
+
+            `ivm_batch`, `alb_batch`, `pzq_batch`,
+            `ivm_expiry`, `alb_expiry`, `pzq_expiry`
+        ) VALUES (
+            :hfacility_id,
+
+            :ivm_opening, :alb_opening, :pzq_opening,
+            :ivm_received, :alb_received, :pzq_received,
+            :ivm_used, :alb_used, :pzq_used,
+            :ivm_damaged, :alb_damaged, :pzq_damaged,
+
+            :ivm_batch, :alb_batch, :pzq_batch,
+            :ivm_expiry, :alb_expiry, :pzq_expiry
+        )";
+
+        $query = $this->db->prepare($sql);
+
+        $parameters = [
+            ':hfacility_id' => $data['hfacility_id'],
+
+            ':ivm_opening' => $data['ivm_opening'],
+            ':alb_opening' => $data['alb_opening'],
+            ':pzq_opening' => $data['pzq_opening'],
+
+            ':ivm_received' => $data['ivm_received'],
+            ':alb_received' => $data['alb_received'],
+            ':pzq_received' => $data['pzq_received'],
+
+            ':ivm_used' => $data['ivm_used'],
+            ':alb_used' => $data['alb_used'],
+            ':pzq_used' => $data['pzq_used'],
+
+            ':ivm_damaged' => $data['ivm_damaged'],
+            ':alb_damaged' => $data['alb_damaged'],
+            ':pzq_damaged' => $data['pzq_damaged'],
+
+            ':ivm_batch' => $data['ivm_batch'],
+            ':alb_batch' => $data['alb_batch'],
+            ':pzq_batch' => $data['pzq_batch'],
+
+            ':ivm_expiry' => $data['ivm_expiry'],
+            ':alb_expiry' => $data['alb_expiry'],
+            ':pzq_expiry' => $data['pzq_expiry'],
+        ];
+
+        return $query->execute($parameters);
+    }
+
+    //fetching the data from the database for viewing
+    public function getFacilityById($facility_id) 
+    {
+        $sql = "SELECT g.no AS id, g.hfacility_name, g.district 
+                FROM geographies g
+                WHERE g.no = :id 
+                AND g.user_removed = 0
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':id', $facility_id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetch(PDO::FETCH_ASSOC); 
+    }
+
+    public function getFacilityPeriods($hfacility_name)
+    {
+        $sql = "SELECT DISTINCT 
+                    MONTH(created_at) AS month, 
+                    YEAR(created_at) AS year
+                FROM hfacility_general_data
+                WHERE hfacility_name = :hfacility_name
+                ORDER BY year DESC, month DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':hfacility_name', $hfacility_name, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Convert to integers
+        foreach ($results as &$row) {
+            $row['month'] = (int)$row['month'];
+            $row['year'] = (int)$row['year'];
         }
+
+        return $results;
+    }
+    public function getFacilityDataByMonthYear($hfacility_name, $month, $year)
+    {
+        $sql = "SELECT * 
+                FROM hfacility_general_data
+                WHERE hfacility_name = :hfacility_name
+                AND MONTH(created_at) = :month
+                AND YEAR(created_at) = :year";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':hfacility_name', $hfacility_name, PDO::PARAM_STR);
+        $stmt->bindParam(':month', $month, PDO::PARAM_INT);
+        $stmt->bindParam(':year', $year, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-  /** ---------------- FORMS SUBMISSION LOGIC -------------------- **/
-
-   /** ------ DTW ----**/
-
-    public function insert_submission($data) {
-        try {
-            // Generate the placeholders and column names
-            $placeholders = rtrim(str_repeat('?, ', count($data[0])), ', ');
-            $columns = implode(", ", array_keys($data[0]));
-
-            // Prepare the SQL query
-            $sql = "INSERT INTO submissions_dtw ($columns) VALUES ($placeholders) 
-                    ON DUPLICATE KEY UPDATE " . implode(", ", array_map(function($col) { 
-                        return "$col = VALUES($col)"; 
-                    }, array_keys($data[0])));
-        
-            $query = $this->db->prepare($sql);
-        
-            // Execute the query with the modified data
-            foreach ($data as $row) {
-                $success = $query->execute(array_values($row));
-                if (!$success) {
-                    return false;
-                }
-            }
-        
-            return true;
-
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-    public function get_past_dtw_submissions($hf) {
-        $sql = "SELECT * FROM submissions_dtw WHERE health_facility = :health_facility";
+    public function getHealthFacilityFullData($hfacility_id)
+    {
+        // General Details
+        $sql = "SELECT * FROM hfacility_general_data WHERE id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':health_facility' => $hf);
-        $query->execute($parameters);
-        return $query->fetchAll();
-    }
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $generalDetails = $query->fetch(PDO::FETCH_ASSOC);
 
-   /** ------ IFA ----**/
-   
-    public function get_total_hfs_in_dist($district){
-        $sql = "SELECT count(hfacility_name) as hf_no 
-            FROM geographies 
-            WHERE district=:district
-                AND user_removed = 0";
+        // General Statistics
+        $sql = "SELECT * FROM hfacility_general_statistics WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district); 
-        $query->execute($parameters);
-        return $query->fetch();
-    }
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $generalStats = $query->fetch(PDO::FETCH_ASSOC);
 
-    public function insert_hf_submission($data, $region) {
-
-        try {
-            // Generate the placeholders and column names for the $data array
-            $placeholders = rtrim(str_repeat('?, ', count($data)), ', ');
-            $columns = implode(", ", array_keys($data));
-            
-            // Add the region to the columns and placeholders
-            $columns .= ", region";
-            $placeholders .= ", ?";
-            
-            // Prepare the SQL statement
-            $sql = "INSERT INTO submissions_ifa ($columns) VALUES ($placeholders)";
-            
-            // Prepare the query
-            $query = $this->db->prepare($sql);
-            
-            // Append the region value to the array of data values
-            $data_values = array_values($data);
-            $data_values[] = $region;
-            
-            // Execute the query with the combined data and region
-            $success = $query->execute($data_values);
-            
-            // Return the success state
-            if (!$success) {
-                return false;
-            }
-
-            return true;
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-    
-    public function edit_hf_submission($data) {
-        
-        try {
-            $sql = "UPDATE submissions_ifa SET 
-                health_facility_incharge = :health_facility_incharge,
-                schools_no_tot = :schools_no_tot,
-                schools_submitting_tot = :schools_submitting_tot,
-                schools_submitting_percentage = :schools_submitting_percentage,
-                hsa_tot = :hsa_tot,
-                hsa_submitting_tot = :hsa_submitting_tot,
-                hsa_submitting_percentage = :hsa_submitting_percentage,
-                sch_girls_tot = :sch_girls_tot,
-                comm_girls_tot = :comm_girls_tot,
-                sch_girls_reg_tot = :sch_girls_reg_tot,
-                comm_girls_reg_tot = :comm_girls_reg_tot,
-                sch_girls_cov_tot = :sch_girls_cov_tot,
-                comm_girls_cov_tot = :comm_girls_cov_tot,
-                sch_girls_comp_tot = :sch_girls_comp_tot,
-                comm_girls_comp_tot = :comm_girls_comp_tot,
-                sch_girls_cov_perc = :sch_girls_cov_perc,
-                comm_girls_cov_perc = :comm_girls_cov_perc,
-                sch_girls_comp_perc = :sch_girls_comp_perc,
-                comm_girls_comp_perc = :comm_girls_comp_perc,
-                sch_edu_sessions_planned = :sch_edu_sessions_planned,
-                comm_edu_sessions_planned = :comm_edu_sessions_planned,
-                sch_edu_sessions_conducted = :sch_edu_sessions_conducted,
-                comm_edu_sessions_conducted = :comm_edu_sessions_conducted,
-                sch_side_effects_tot = :sch_side_effects_tot,
-                comm_side_effects_tot = :comm_side_effects_tot,
-                sch_side_effects_perc = :sch_side_effects_perc,
-                comm_side_effects_perc = :comm_side_effects_perc,
-                health_facility_incharge_name = :health_facility_incharge_name,
-                reporting_date = :reporting_date,
-                hf_edited_date = :hf_edited_date,
-                hf_edited_count = hf_edited_count + 1
-                WHERE id = :id";
-
-            // Bind parameters
-            $parameters = array(
-                ':health_facility_incharge' => $data['health_facility_incharge'],
-                ':schools_no_tot' => $data['schools_no_tot'],
-                ':schools_submitting_tot' => $data['schools_submitting_tot'],
-                ':schools_submitting_percentage' => $data['schools_submitting_percentage'],
-                ':hsa_tot' => $data['hsa_tot'],
-                ':hsa_submitting_tot' => $data['hsa_submitting_tot'],
-                ':hsa_submitting_percentage' => $data['hsa_submitting_percentage'],
-                ':sch_girls_tot' => $data['sch_girls_tot'],
-                ':comm_girls_tot' => $data['comm_girls_tot'],
-                ':sch_girls_reg_tot' => $data['sch_girls_reg_tot'],
-                ':comm_girls_reg_tot' => $data['comm_girls_reg_tot'],
-                ':sch_girls_cov_tot' => $data['sch_girls_cov_tot'],
-                ':comm_girls_cov_tot' => $data['comm_girls_cov_tot'],
-                ':sch_girls_comp_tot' => $data['sch_girls_comp_tot'],
-                ':comm_girls_comp_tot' => $data['comm_girls_comp_tot'],
-                ':sch_girls_cov_perc' => $data['sch_girls_cov_perc'],
-                ':comm_girls_cov_perc' => $data['comm_girls_cov_perc'],
-                ':sch_girls_comp_perc' => $data['sch_girls_comp_perc'],
-                ':comm_girls_comp_perc' => $data['comm_girls_comp_perc'],
-                ':sch_edu_sessions_planned' => $data['sch_edu_sessions_planned'],
-                ':comm_edu_sessions_planned' => $data['comm_edu_sessions_planned'],
-                ':sch_edu_sessions_conducted' => $data['sch_edu_sessions_conducted'],
-                ':comm_edu_sessions_conducted' => $data['comm_edu_sessions_conducted'],
-                ':sch_side_effects_tot' => $data['sch_side_effects_tot'],
-                ':comm_side_effects_tot' => $data['comm_side_effects_tot'],
-                ':sch_side_effects_perc' => $data['sch_side_effects_perc'],
-                ':comm_side_effects_perc' => $data['comm_side_effects_perc'],
-                ':health_facility_incharge_name' => $data['health_facility_incharge_name'],
-                ':reporting_date' => $data['reporting_date'],
-                ':hf_edited_date'=> date('Y-m-d H:i:s'),
-                ':id'=>$data['id'],
-            );
-
-            // Prepare and execute the query
-            $query = $this->db->prepare($sql);
-            $success = $query->execute($parameters);
-            //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-
-            return $success;
-
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-    public function get_past_hf_submission($month, $year,$hf){
-        $sql = "SELECT * FROM submissions_ifa WHERE reporting_month = :month AND reporting_year =:year AND health_facility_name=:hf";
-
+        // Advocacy
+        $sql = "SELECT * FROM hfacility_advocacy WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':month' => $month,':year' => $year,':hf' => $hf); 
-       // echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-        $query->execute($parameters);
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $advocacy = $query->fetch(PDO::FETCH_ASSOC);
 
-        return $query->fetchAll();
-    }
-
-    public function getDistrictHfData($district, $year, $month) {
-        $sql = "SELECT COUNT(health_facility_name) AS hf_submitted_no,
-                    SUM(schools_no_tot) AS d_schools_tot, 
-                    SUM(sch_girls_tot) AS d_sch_girls_tot,         
-                    SUM(comm_girls_tot) AS d_comm_girls_tot,
-                    SUM(sch_girls_reg_tot) AS d_sch_girls_reg_tot,  
-                    SUM(comm_girls_reg_tot) AS d_comm_girls_reg_tot,
-                    SUM(sch_girls_cov_tot) AS d_sch_girls_cov_tot,  
-                    SUM(comm_girls_cov_tot) AS d_comm_girls_cov_tot,
-                    SUM(sch_girls_comp_tot) AS d_sch_girls_comp_tot,  
-                    SUM(comm_girls_comp_tot) AS d_comm_girls_comp_tot,
-                    SUM(sch_edu_sessions_planned) AS d_sch_edu_sessions_planned,  
-                    SUM(comm_edu_sessions_planned) AS d_comm_edu_sessions_planned,
-                    SUM(sch_edu_sessions_conducted) AS d_sch_edu_sessions_conducted,  
-                    SUM(comm_edu_sessions_conducted) AS d_comm_edu_sessions_conducted,
-                    SUM(sch_side_effects_tot) AS d_sch_side_effects_tot,  
-                    SUM(comm_side_effects_tot) AS d_comm_side_effects_tot
-                FROM submissions_ifa 
-                WHERE district_name = :district 
-                AND reporting_month = :month 
-                AND reporting_year = :year";
-
+        // Training
+        $sql = "SELECT * FROM hfacility_training WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district, ':month' => $month, ':year' => $year); 
-        $query->execute($parameters);
-        
-        return $query->fetchAll();
-    }
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $training = $query->fetch(PDO::FETCH_ASSOC);
 
-    public function insert_district_submission($data,$year, $month, $district) {
-        try {
-            // Prepare the SQL query with individual SET clauses
-            $sql = "UPDATE submissions_ifa SET 
-                dist_dno_name = :dist_dno_name,
-                dist_sch_cov_perc = :dist_sch_cov_perc,
-                dist_comm_cov_perc = :dist_comm_cov_perc,
-                dist_sch_comp_perc = :dist_sch_comp_perc,
-                dist_comm_comp_perc = :dist_comm_comp_perc,
-                dist_sch_side_eff_perc = :dist_sch_side_eff_perc,
-                dist_comm_side_eff_perc = :dist_comm_side_eff_perc,
-                dist_dn_name = :dist_dn_name,
-                dist_dn_phone = :dist_dn_phone,
-                dist_dn_date = :dist_dn_date,
-                dist_dho_name = :dist_dho_name,
-                dist_dho_phone = :dist_dho_phone,
-                dist_dho_date = :dist_dho_date,
-                dist_date_submitted = :dist_date_submitted
-                WHERE reporting_month = :reporting_month 
-                AND reporting_year = :reporting_year 
-                AND district_name = :district_name";
-
-                // Bind parameters
-                $parameters = array(
-                ':dist_dno_name' => $data['dist_dno_name'],
-                ':dist_sch_cov_perc' => $data['dist_sch_cov_perc'],
-                ':dist_comm_cov_perc' => $data['dist_comm_cov_perc'],
-                ':dist_sch_comp_perc' => $data['dist_sch_comp_perc'],
-                ':dist_comm_comp_perc' => $data['dist_comm_comp_perc'],
-                ':dist_sch_side_eff_perc' => $data['dist_sch_side_eff_perc'],
-                ':dist_comm_side_eff_perc' => $data['dist_comm_side_eff_perc'],
-                ':dist_dn_name' => $data['dist_dn_name'],
-                ':dist_dn_phone' => $data['dist_dn_phone'],
-                ':dist_dn_date' => $data['dist_dn_date'],
-                ':dist_dho_name' => $data['dist_dho_name'],
-                ':dist_dho_phone' => $data['dist_dho_phone'],
-                ':dist_dho_date' => $data['dist_dho_date'],
-                ':reporting_month' => $month,
-                ':reporting_year' => $year,
-                ':district_name' => $district,
-                ':dist_date_submitted' => date('Y-m-d H:i:s')
-                );
-
-            $query = $this->db->prepare($sql);
-            $success = $query->execute($parameters);
-            //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-
-            return $success;
-        } catch (PDOException $e) {
-            
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-    public function update_district_submission($data,$year, $month, $district) {
-        try {
-            // Prepare the SQL query with individual SET clauses
-            $sql = "UPDATE submissions_ifa SET 
-                dist_dno_name = :dist_dno_name,
-                dist_sch_cov_perc = :dist_sch_cov_perc,
-                dist_comm_cov_perc = :dist_comm_cov_perc,
-                dist_sch_comp_perc = :dist_sch_comp_perc,
-                dist_comm_comp_perc = :dist_comm_comp_perc,
-                dist_sch_side_eff_perc = :dist_sch_side_eff_perc,
-                dist_comm_side_eff_perc = :dist_comm_side_eff_perc,
-                dist_dn_name = :dist_dn_name,
-                dist_dn_phone = :dist_dn_phone,
-                dist_dn_date = :dist_dn_date,
-                dist_dho_name = :dist_dho_name,
-                dist_dho_phone = :dist_dho_phone,
-                dist_dho_date = :dist_dho_date,
-                dist_edited_date = :dist_edited_date,
-                dist_edited_count = dist_edited_count + 1
-                WHERE reporting_month = :reporting_month 
-                AND reporting_year = :reporting_year 
-                AND district_name = :district_name";
-
-                // Bind parameters
-                $parameters = array(
-                ':dist_dno_name' => $data['dist_dno_name'],
-                ':dist_sch_cov_perc' => $data['dist_sch_cov_perc'],
-                ':dist_comm_cov_perc' => $data['dist_comm_cov_perc'],
-                ':dist_sch_comp_perc' => $data['dist_sch_comp_perc'],
-                ':dist_comm_comp_perc' => $data['dist_comm_comp_perc'],
-                ':dist_sch_side_eff_perc' => $data['dist_sch_side_eff_perc'],
-                ':dist_comm_side_eff_perc' => $data['dist_comm_side_eff_perc'],
-                ':dist_dn_name' => $data['dist_dn_name'],
-                ':dist_dn_phone' => $data['dist_dn_phone'],
-                ':dist_dn_date' => $data['dist_dn_date'],
-                ':dist_dho_name' => $data['dist_dho_name'],
-                ':dist_dho_phone' => $data['dist_dho_phone'],
-                ':dist_dho_date' => $data['dist_dho_date'],
-                ':reporting_month' => $month,
-                ':reporting_year' => $year,
-                ':district_name' => $district,
-                ':dist_edited_date' => date('Y-m-d H:i:s')
-                );
-
-            $query = $this->db->prepare($sql);
-            $success = $query->execute($parameters);
-            //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-
-            return $success;
-        } catch (PDOException $e) {
-            
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-    public function getDistrictPastSubmissions($district, $year, $month) {
-        $sql = 'SELECT COUNT(health_facility_name) AS hf_submitted_no,
-            SUM(schools_no_tot) AS dist_schools_tot, 
-            SUM(sch_girls_tot) AS sch_girls_tot,       
-            SUM(comm_girls_tot) AS comm_girls_tot,
-            SUM(sch_girls_reg_tot) AS sch_girls_reg_tot,  
-            SUM(comm_girls_reg_tot) AS comm_girls_reg_tot,
-            SUM(sch_girls_cov_tot) AS sch_girls_cov_tot,  
-            SUM(comm_girls_cov_tot) AS comm_girls_cov_tot,
-            SUM(sch_girls_comp_tot) AS sch_girls_comp_tot,  
-            SUM(comm_girls_comp_tot) AS comm_girls_comp_tot,
-            SUM(sch_side_effects_tot) AS sch_side_eff_tot,  
-            SUM(comm_side_effects_tot) AS comm_side_eff_tot,
-            SUM(sch_edu_sessions_planned) AS dist_sch_edu_sessions_planned,  
-            SUM(comm_edu_sessions_planned) AS dist_comm_edu_sessions_planned,
-            SUM(sch_edu_sessions_conducted) AS dist_sch_edu_sessions_conducted,  
-            SUM(comm_edu_sessions_conducted) AS dist_comm_edu_sessions_conducted,
-            dist_sch_cov_perc,
-            dist_comm_cov_perc,
-            dist_sch_comp_perc,
-            dist_comm_comp_perc,
-            dist_dn_name,
-            dist_dn_phone,
-            dist_dn_date,
-            dist_dho_name,
-            dist_dho_phone,
-            dist_dho_date,
-            dist_dno_name,
-            reporting_year as dist_reporting_year,
-            reporting_month as dist_reporting_month
-            FROM submissions_ifa 
-            WHERE district_name = :district 
-            AND reporting_month = :month 
-            AND reporting_year = :year 
-            GROUP BY dist_sch_cov_perc,
-            dist_comm_cov_perc,
-            dist_sch_comp_perc,
-            dist_comm_comp_perc,
-            dist_dn_name,
-            dist_dn_phone,
-            dist_dn_date,
-            dist_dho_name,
-            dist_dho_phone,
-            dist_dho_date,
-            dist_dno_name 
-            LIMIT 1';
-
+        // Population
+        $sql = "SELECT * FROM hfacility_population WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district, ':month' => $month, ':year' => $year); 
-        $query->execute($parameters);
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $population = $query->fetch(PDO::FETCH_ASSOC);
 
-        return $query->fetchAll();
-    }
-
-   /** ------ COMMODITY STOCK REPORT ----**/
-    public function get_past_stock_submission($month, $year, $healthFacility){
-        $sql = "SELECT * FROM submissions_stock WHERE reporting_month = :month AND reporting_year =:year AND health_facility_name =:healthFacility";
-
+        // MDA
+        $sql = "SELECT * FROM hfacility_mda WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
-        $parameters = array(':month' => $month,':year' => $year,':healthFacility' => $healthFacility); 
-       // echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters); 
-        $query->execute($parameters);
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $mda = $query->fetch(PDO::FETCH_ASSOC);
 
-        return $query->fetchAll();
-    }
-
-    public function insert_stock_submission($data) {
-        try {
-            // Generate the placeholders and column names for the $data array
-            $placeholders = rtrim(str_repeat('?, ', count($data)), ', ');
-            $columns = implode(", ", array_keys($data));
-            
-            // Prepare the SQL statement
-            $sql = "INSERT INTO submissions_stock ($columns) VALUES ($placeholders)";
-            
-            // Prepare the query
-            $query = $this->db->prepare($sql);
-            
-            // Retrieve values of the data array
-            $data_values = array_values($data);
-            
-            // Execute the query with the values of the data array
-            $success = $query->execute($data_values);
-            
-            // Return the success state
-            return $success;
-
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-    public function edit_stock_submission($data) {
-        try {
-            // Prepare the SQL statement
-            $sql = "UPDATE submissions_stock SET
-                health_facility_name = :health_facility_name,
-                reporting_date = :reporting_date,
-                reporting_month = :reporting_month,
-                reporting_year = :reporting_year,
-                prepared_by = :prepared_by,
-                prepared_by_position = :prepared_by_position,
-                checked_by = :checked_by,
-                checked_by_position = :checked_by_position,
-                packaging_unit = :packaging_unit,
-                first_day_stock = :first_day_stock,
-                quantity_received_in_month = :quantity_received_in_month,
-                quantity_distributed = :quantity_distributed,
-                quantity_damaged = :quantity_damaged,
-                last_day_stock = :last_day_stock,
-                stock_out_within_month = :stock_out_within_month,
-                following_month_request = :following_month_request,
-                total_hsas = :total_hsas,
-                hsa_for_non_school_going_girls = :hsa_for_non_school_going_girls,
-                percentage_hsa_for_non_school_going_girls = :percentage_hsa_for_non_school_going_girls,
-                total_schools = :total_schools,
-                schools_receiving_ifa = :schools_receiving_ifa,
-                percentage_schools_receiving_ifa = :percentage_schools_receiving_ifa,
-                edited_date = :edited_date,
-                edited_count = edited_count + 1
-                WHERE id = :id";
-            
-            // Bind parameters
-            $parameters = array(
-                ':health_facility_name' => $data['health_facility_name'],
-                ':reporting_date'=> $data['reporting_date'],
-                ':reporting_month'=> $data['reporting_month'],
-                ':reporting_year'=> $data['reporting_year'],
-                ':prepared_by'=> $data['prepared_by'],
-                ':prepared_by_position'=> $data['prepared_by_position'],
-                ':checked_by'=> $data['checked_by'],
-                ':checked_by_position'=> $data['checked_by_position'],
-                ':packaging_unit'=> $data['packaging_unit'],
-                ':first_day_stock'=> $data['first_day_stock'],
-                ':quantity_received_in_month'=> $data['quantity_received_in_month'],
-                ':quantity_distributed'=> $data['quantity_distributed'],
-                ':quantity_damaged'=> $data['quantity_damaged'],
-                ':last_day_stock'=> $data['last_day_stock'],
-                ':stock_out_within_month'=> $data['stock_out_within_month'],
-                ':following_month_request'=> $data['following_month_request'],
-                ':total_hsas'=> $data['total_hsas'],
-                ':hsa_for_non_school_going_girls'=> $data['hsa_for_non_school_going_girls'],
-                ':percentage_hsa_for_non_school_going_girls'=> $data['percentage_hsa_for_non_school_going_girls'],
-                ':total_schools'=> $data['total_schools'],
-                ':schools_receiving_ifa'=> $data['schools_receiving_ifa'],
-                ':percentage_schools_receiving_ifa'=> $data['percentage_schools_receiving_ifa'],
-                ':edited_date'=> date('Y-m-d H:i:s'),
-                ':id'=> $data['id']
-            );
-
-            // Prepare and execute the query
-            $query = $this->db->prepare($sql);
-            $success = $query->execute($parameters);
-            //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters);
-
-            return $success;
-
-        } catch (PDOException $e) {
-            // Return the SQL error message
-            return "Error: " . $e->getMessage();
-        }
-    }
-
-  /** ---------------- Summaries Pages-------------------- **/
-
-   /** ------ DTW ----**/
-
-   public function get_summariesData($region) {
-    $sql = "SELECT 
-                subm.district,
-                MAX(subm.max_date_submitted) AS date_submitted_utc,  -- MAX to get the latest date per district
-                MAX(COALESCE(subm.reporting_tas, 0)) AS reporting_tas,
-                MAX(COALESCE(subm.num_health_facilities, 0)) AS num_health_facilities,  -- MAX to avoid grouping error
-                MAX(COALESCE(subm.sth_facilities, 0)) AS sth_facilities,
-                MAX(COALESCE(subm.sch_facilities, 0)) AS sch_facilities,
-                MAX(COALESCE(subm.total_registered, 0)) AS total_registered,
-                MAX(COALESCE(subm.abz_children_treated, 0)) AS abz_children_treated,
-                MAX(COALESCE(subm.abz_adult_treated, 0)) AS abz_adult_treated,
-                MAX(COALESCE(subm.abz_treated, 0)) AS abz_treated,
-                MAX(COALESCE(subm.pzq_children_treated, 0)) AS pzq_children_treated,
-                MAX(COALESCE(subm.pzq_adult_treated, 0)) AS pzq_adult_treated,
-                MAX(COALESCE(subm.pzq_treated, 0)) AS pzq_treated,
-                COALESCE(targets.target_sac_sth, 0) AS target_sac_sth,
-                COALESCE(targets.target_sac_sch, 0) AS target_sac_sch,
-                COALESCE(targets.target_adult, 0) AS target_adult
-            FROM (
-                SELECT 
-                    region,
-                    district,
-                    MAX(date_submitted) AS max_date_submitted,
-                    COUNT(DISTINCT ta) AS reporting_tas,
-                    COUNT(DISTINCT health_facility) AS num_health_facilities,
-                    SUM(CASE WHEN abz_tot > 0 AND site_type = 'healthFacility-school' THEN 1 ELSE 0 END) +
-                    SUM(CASE WHEN abz_tot > 0 AND site_type = 'healthFacility-village' THEN 1 ELSE 0 END) AS sth_facilities,
-                    SUM(CASE WHEN pzq_tot > 0 AND site_type = 'healthFacility-school' THEN 1 ELSE 0 END) +
-                    SUM(CASE WHEN pzq_tot > 0 AND site_type = 'healthFacility-village' THEN 1 ELSE 0 END) AS sch_facilities,
-                    SUM(COALESCE(reg_tot, 0)) AS total_registered,
-                    SUM(COALESCE(abz_5to14_m, 0) + COALESCE(abz_5to14_f, 0)) AS abz_children_treated,    
-                    SUM(COALESCE(abz_15plus_m, 0) + COALESCE(abz_15plus_f, 0)) AS abz_adult_treated,     
-                    SUM(COALESCE(abz_tot, 0)) AS abz_treated,
-                    SUM(COALESCE(pzq_5to14_m, 0) + COALESCE(pzq_5to14_f, 0)) AS pzq_children_treated,   
-                    SUM(COALESCE(pzq_15plus_m, 0) + COALESCE(pzq_15plus_f, 0)) AS pzq_adult_treated,    
-                    SUM(COALESCE(pzq_tot, 0)) AS pzq_treated
-                FROM (
-                    SELECT 
-                        date_submitted,
-                        region, 
-                        district, 
-                        ta,
-                        health_facility, 
-                        site_type,
-                        facility_name, 
-                        COALESCE(reg_tot, 0) AS reg_tot, 
-                        COALESCE(abz_tot, 0) AS abz_tot, 
-                        COALESCE(pzq_tot, 0) AS pzq_tot,
-                        COALESCE(reg_5to14_m, 0) AS reg_5to14_m, 
-                        COALESCE(reg_5to14_f, 0) AS reg_5to14_f, 
-                        COALESCE(reg_15plus_m, 0) AS reg_15plus_m, 
-                        COALESCE(reg_15plus_f, 0) AS reg_15plus_f,
-                        COALESCE(pzq_5to14_m, 0) AS pzq_5to14_m, 
-                        COALESCE(pzq_5to14_f, 0) AS pzq_5to14_f, 
-                        COALESCE(pzq_15plus_m, 0) AS pzq_15plus_m, 
-                        COALESCE(pzq_15plus_f, 0) AS pzq_15plus_f,
-                        COALESCE(abz_5to14_m, 0) AS abz_5to14_m, 
-                        COALESCE(abz_5to14_f, 0) AS abz_5to14_f, 
-                        COALESCE(abz_15plus_m, 0) AS abz_15plus_m, 
-                        COALESCE(abz_15plus_f, 0) AS abz_15plus_f,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY 
-                                region, district, health_facility, site_type, facility_name, reg_tot, abz_tot, pzq_tot
-                            ORDER BY 
-                                date_submitted
-                        ) AS rn
-                    FROM 
-                        submissions_dtw
-                    WHERE 
-                        facility_name IS NOT NULL
-                ) AS filtered_data
-                WHERE 
-                    rn = 1 AND region = :region
-                GROUP BY 
-                    region, district
-            ) AS subm
-            LEFT JOIN (
-                SELECT 
-                    district,
-                    SUM(CASE WHEN `sch(sac)` != '' THEN targetted_sac_children ELSE 0 END) AS target_sac_sch,
-                    SUM(CASE WHEN `sth(sac)` != '' THEN targetted_sac_children ELSE 0 END) AS target_sac_sth,
-                    SUM(targetted_adult_15plus_sch) AS target_adult
-                FROM 
-                    targetted_2024
-                GROUP BY 
-                    district
-            ) AS targets ON subm.district = targets.district
-            RIGHT JOIN (
-                SELECT * FROM geographies WHERE user_removed = 0
-            ) AS g ON subm.district = g.district
-            GROUP BY
-                subm.district
-            ORDER BY 
-                subm.district";
+        // Medicines
+        $sql = "SELECT * FROM hfacility_drugs WHERE hfacility_id = :hfacility_id";
         $query = $this->db->prepare($sql);
+        $query->execute([':hfacility_id' => $hfacility_id]);
+        $meds = $query->fetch(PDO::FETCH_ASSOC);
 
-        // Bind the :region parameter
-        $parameters = array(':region' => $region);
-        $query->execute($parameters);
-
-        return $query->fetchAll();
+        // Return everything as one structured array
+        return [
+            'generalDetails' => $generalDetails,
+            'generalStats'   => $generalStats,
+            'advocacy'       => $advocacy,
+            'training'       => $training,
+            'population'     => $population,
+            'mda'            => $mda,
+            'meds'           => $meds
+        ];
     }
 
-   
-    public function check_submission($region, $district){
-        $sql = "SELECT DISTINCT region,district FROM submissions_dtw WHERE region = :region AND district =:district ORDER BY district ASC";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region,':district' => $district); 
-    
-        $query->execute($parameters);
-        return $query->fetchAll();
-    }
-      
-    public function download_region($region) {
-    $sql = "SELECT *
-            FROM submissions_dtw AS main
-            WHERE facility_name IS NOT NULL
-              AND region = :region
-              AND id = (
-                  SELECT MAX(id)
-                  FROM submissions_dtw AS sub
-                  WHERE sub.district = main.district
-                    AND sub.facility_name = main.facility_name
-                    AND sub.region = main.region
-              )
-            ORDER BY district ASC";
-            
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region); 
+    //updating data in the database
+    // === General Details (location fields are NOT editable) ===
+    public function hfEditGeneralDetails($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_general_data SET
+                    disease = :disease,
+                    facility_level = :facility_level,
+                    registration_number = :registration_number,
+                    mda_start_date = :mda_start_date,
+                    mda_end_date = :mda_end_date
+                WHERE id = :hfacility_id";
 
-        $query->execute($parameters);
-        return $query->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':disease', $data['disease']);
+        $stmt->bindParam(':facility_level', $data['facility_level']);
+        $stmt->bindParam(':registration_number', $data['registration_number']);
+        $stmt->bindParam(':mda_start_date', $data['mda_start_date']);
+        $stmt->bindParam(':mda_end_date', $data['mda_end_date']);
+        $stmt->bindParam(':hfacility_id', $hfacility_id, PDO::PARAM_INT);
+
+        return $stmt->execute();
     }
 
-    //get all for download per district
-    public function download_district($region, $district) {
-    $sql = "SELECT *
-            FROM submissions_dtw AS main
-            WHERE facility_name IS NOT NULL
-              AND region = :region
-              AND district = :district
-              AND id = (
-                  SELECT MAX(id)
-                  FROM submissions_dtw AS sub
-                  WHERE sub.district = main.district
-                    AND sub.facility_name = main.facility_name
-                    AND sub.region = main.region
-              )
-            ORDER BY district ASC";
-            
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region, ':district' => $district); 
+    // === General Statistics ===
+    public function hfEditGeneralStatistics($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_general_statistics SET
+                    number_of_villages = :number_of_villages,
+                    number_of_hamlets = :number_of_hamlets,
+                    number_of_households = :number_of_households,
+                    number_of_primary_schools = :number_of_primary_schools
+                WHERE hfacility_id = :hfacility_id";
 
-        $query->execute($parameters);
-        return $query->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':number_of_villages',       $data['number_of_villages']);
+        $stmt->bindParam(':number_of_hamlets',        $data['number_of_hamlets']);
+        $stmt->bindParam(':number_of_households',     $data['number_of_households']);
+        $stmt->bindParam(':number_of_primary_schools',$data['number_of_primary_schools']);
+        $stmt->bindParam(':hfacility_id',             $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
     }
 
-   /** ------ IFA ----**/
+    // === Advocacy ===
+    public function hfEditAdvocacy($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_advocacy SET
+                    villages_fem=:villages_fem, villages_male=:villages_male, villages_total=:villages_total,
+                    ward_fem=:ward_fem, ward_male=:ward_male, ward_total=:ward_total,
+                    councilors_fem=:councilors_fem, councilors_male=:councilors_male, councilors_total=:councilors_total,
+                    citizens_fem=:citizens_fem, citizens_male=:citizens_male, citizens_total=:citizens_total,
+                    total_fem=:total_fem, total_male=:total_male, total_total=:total_total,
+                    meetings_villages=:meetings_villages, meetings_ward=:meetings_ward,
+                    meetings_councilors=:meetings_councilors, meetings_citizens=:meetings_citizens, meetings_total=:meetings_total,
+                    other_advocacy_activities=:other_advocacy_activities
+                WHERE hfacility_id=:hfacility_id";
 
-    public function download_district_ifa($region, $district,$year,$month){
-        $sql = "SELECT *
-                FROM submissions_ifa
-                WHERE region = :region
-                    AND district_name = :district
-                    AND reporting_year = :year
-                    AND reporting_month = :month
-                ORDER BY district_name ASC";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region,':district' => $district,':year' => $year, ':month' => $month); 
-        //echo '[ PDO DEBUG ]: ' . Helper::debugPDO($sql, $parameters);
-        $query->execute($parameters);
-        
-        return $query->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':villages_fem', $data['villages_fem']);
+        $stmt->bindParam(':villages_male', $data['villages_male']);
+        $stmt->bindParam(':villages_total', $data['villages_total']);
+        $stmt->bindParam(':ward_fem', $data['ward_fem']);
+        $stmt->bindParam(':ward_male', $data['ward_male']);
+        $stmt->bindParam(':ward_total', $data['ward_total']);
+        $stmt->bindParam(':councilors_fem', $data['councilors_fem']);
+        $stmt->bindParam(':councilors_male', $data['councilors_male']);
+        $stmt->bindParam(':councilors_total', $data['councilors_total']);
+        $stmt->bindParam(':citizens_fem', $data['citizens_fem']);
+        $stmt->bindParam(':citizens_male', $data['citizens_male']);
+        $stmt->bindParam(':citizens_total', $data['citizens_total']);
+        $stmt->bindParam(':total_fem', $data['total_fem']);
+        $stmt->bindParam(':total_male', $data['total_male']);
+        $stmt->bindParam(':total_total', $data['total_total']);
+        $stmt->bindParam(':meetings_villages', $data['meetings_villages']);
+        $stmt->bindParam(':meetings_ward', $data['meetings_ward']);
+        $stmt->bindParam(':meetings_councilors', $data['meetings_councilors']);
+        $stmt->bindParam(':meetings_citizens', $data['meetings_citizens']);
+        $stmt->bindParam(':meetings_total', $data['meetings_total']);
+        $stmt->bindParam(':other_advocacy_activities', $data['other_advocacy_activities']);
+        $stmt->bindParam(':hfacility_id', $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
     }
 
-    public function download_region_ifa($region,$year,$month){
-        $sql = "SELECT * FROM submissions_ifa WHERE region = :region AND reporting_year =:year AND reporting_month =:month ORDER BY district_name ASC";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region,':year' => $year, ':month' => $month); 
+    // === Training ===
+    public function hfEditTraining($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_training SET
+                    frontline_hw_new_fem=:frontline_hw_new_fem, frontline_hw_new_male=:frontline_hw_new_male, frontline_hw_new_total=:frontline_hw_new_total,
+                    frontline_hw_retrained_fem=:frontline_hw_retrained_fem, frontline_hw_retrained_male=:frontline_hw_retrained_male, frontline_hw_retrained_total=:frontline_hw_retrained_total,
+                    teachers_new_fem=:teachers_new_fem, teachers_new_male=:teachers_new_male, teachers_new_total=:teachers_new_total,
+                    teachers_retrained_fem=:teachers_retrained_fem, teachers_retrained_male=:teachers_retrained_male, teachers_retrained_total=:teachers_retrained_total,
+                    drug_distributors_new_fem=:drug_distributors_new_fem, drug_distributors_new_male=:drug_distributors_new_male, drug_distributors_new_total=:drug_distributors_new_total,
+                    drug_distributors_retrained_fem=:drug_distributors_retrained_fem, drug_distributors_retrained_male=:drug_distributors_retrained_male, drug_distributors_retrained_total=:drug_distributors_retrained_total
+                WHERE hfacility_id=:hfacility_id";
 
-        $query->execute($parameters);
-        return $query->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':frontline_hw_new_fem',            $data['frontline_hw_new_fem']);
+        $stmt->bindParam(':frontline_hw_new_male',           $data['frontline_hw_new_male']);
+        $stmt->bindParam(':frontline_hw_new_total',          $data['frontline_hw_new_total']);
+        $stmt->bindParam(':frontline_hw_retrained_fem',      $data['frontline_hw_retrained_fem']);
+        $stmt->bindParam(':frontline_hw_retrained_male',     $data['frontline_hw_retrained_male']);
+        $stmt->bindParam(':frontline_hw_retrained_total',    $data['frontline_hw_retrained_total']);
+        $stmt->bindParam(':teachers_new_fem',               $data['teachers_new_fem']);
+        $stmt->bindParam(':teachers_new_male',              $data['teachers_new_male']);
+        $stmt->bindParam(':teachers_new_total',             $data['teachers_new_total']);
+        $stmt->bindParam(':teachers_retrained_fem',         $data['teachers_retrained_fem']);
+        $stmt->bindParam(':teachers_retrained_male',        $data['teachers_retrained_male']);
+        $stmt->bindParam(':teachers_retrained_total',       $data['teachers_retrained_total']);
+        $stmt->bindParam(':drug_distributors_new_fem',      $data['drug_distributors_new_fem']);
+        $stmt->bindParam(':drug_distributors_new_male',     $data['drug_distributors_new_male']);
+        $stmt->bindParam(':drug_distributors_new_total',    $data['drug_distributors_new_total']);
+        $stmt->bindParam(':drug_distributors_retrained_fem',$data['drug_distributors_retrained_fem']);
+        $stmt->bindParam(':drug_distributors_retrained_male',$data['drug_distributors_retrained_male']);
+        $stmt->bindParam(':drug_distributors_retrained_total',$data['drug_distributors_retrained_total']);
+        $stmt->bindParam(':hfacility_id', $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
     }
 
-    public function ifa_summaries_populate_districts($region,$year,$month){
-        $sql = "SELECT 
-                    m.district AS district_name,
-                    MAX(s.dist_date_submitted) AS dist_date_submitted,
-                    COUNT(DISTINCT g.hfacility_name) AS num_facilities_due,
-                    COALESCE(s.health_facility_count, 0) AS num_facilities,  
-                    COALESCE(s.total_girls, 0) AS total_girls,
-                    COALESCE(s.total_registered, 0) AS total_registered,
-                    COALESCE(s.total_coverage, 0) AS total_coverage,
-                    ROUND(COALESCE(AVG(s.hf_coverage_perc), 0), 2) AS avg_coverage_perc, -- District-level average (rounded)
-                    COALESCE(s.total_compliance, 0) AS total_compliance,
-                    ROUND(COALESCE(AVG(s.hf_compliance_perc), 0), 2) AS avg_compliance_perc -- District-level average (rounded)
-                FROM 
-                    microplan_2024 m
-                LEFT JOIN 
-                    (
-                        -- Subquery to compute health facility-level percentages before aggregating
-                        SELECT 
-                            region, 
-                            district_name, 
-                            MAX(dist_date_submitted) AS dist_date_submitted,
-                            COUNT(DISTINCT health_facility_name) AS health_facility_count,  
-                            SUM(sch_girls_tot + comm_girls_tot) AS total_girls,
-                            SUM(sch_girls_reg_tot + comm_girls_reg_tot) AS total_registered,
-                            SUM(sch_girls_cov_tot + comm_girls_cov_tot) AS total_coverage,
-                            SUM(sch_girls_comp_tot + comm_girls_comp_tot) AS total_compliance,
-                            
-                            -- Calculate HF-level coverage %
-                            AVG(
-                                ((sch_girls_cov_tot + comm_girls_cov_tot) * 100.0) / (sch_girls_tot + comm_girls_tot)
-                            ) AS hf_coverage_perc,
-                            
-                            -- Calculate HF-level compliance %
-                            AVG(
-                                ((sch_girls_comp_tot + comm_girls_comp_tot) * 100.0) / (sch_girls_tot + comm_girls_tot)
-                            ) AS hf_compliance_perc
+    // === Population ===
+    public function hfEditPopulation($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_population SET
+                    total_population_fem=:total_population_fem, total_population_male=:total_population_male, total_population_total=:total_population_total,
+                    children_0_5_fem=:children_0_5_fem, children_0_5_male=:children_0_5_male, children_0_5_total=:children_0_5_total,
+                    enrolled_children_fem=:enrolled_children_fem, enrolled_children_male=:enrolled_children_male, enrolled_children_total=:enrolled_children_total,
+                    non_enrolled_children_fem=:non_enrolled_children_fem, non_enrolled_children_male=:non_enrolled_children_male, non_enrolled_children_total=:non_enrolled_children_total,
+                    school_age_total_fem=:school_age_total_fem, school_age_total_male=:school_age_total_male, school_age_total_total=:school_age_total_total
+                WHERE hfacility_id=:hfacility_id";
 
-                        FROM submissions_ifa 
-                        WHERE reporting_month = :month
-                          AND reporting_year = :year
-                        GROUP BY region, district_name
-                    ) s 
-                    ON m.district = s.district_name 
-                    AND s.region = m.region
-                LEFT JOIN (
-                    SELECT * FROM geographies WHERE user_removed = 0
-                ) AS g ON g.district = m.district
-                WHERE 
-                    m.region = :region
-                    AND m.ifa_treat = 1
-                GROUP BY 
-                    m.district, s.health_facility_count, s.total_girls, s.total_registered, s.total_coverage, s.total_compliance";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region,':month' => $month,':year' => $year); 
-        $query->execute($parameters);
-
-        return $query->fetchAll();
-    }
-    
-    public function ifa_summaries_populate_districts_annual($region,$year){  
-        $sql = "SELECT 
-                    m.district AS district_name,
-                    MAX(s.dist_date_submitted) AS dist_date_submitted,
-                    COUNT(DISTINCT g.hfacility_name) AS num_facilities_due,
-                    COALESCE(s.health_facility_count, 0) AS num_facilities,  
-                    COALESCE(s.total_girls, 0) AS total_girls,
-                    COALESCE(s.total_registered, 0) AS total_registered,
-                    COALESCE(s.total_coverage, 0) AS total_coverage,
-                    ROUND(COALESCE(AVG(s.hf_coverage_perc), 0), 2) AS avg_coverage_perc, -- District-level average (rounded)
-                    COALESCE(s.total_compliance, 0) AS total_compliance,
-                    ROUND(COALESCE(AVG(s.hf_compliance_perc), 0), 2) AS avg_compliance_perc -- District-level average (rounded)
-                FROM 
-                    microplan_2024 m
-                LEFT JOIN 
-                    (
-                        -- Subquery to compute health facility-level percentages before aggregating
-                        SELECT 
-                            region, 
-                            district_name, 
-                            MAX(dist_date_submitted) AS dist_date_submitted,
-                            COUNT(DISTINCT health_facility_name) AS health_facility_count,  
-                            SUM(sch_girls_tot + comm_girls_tot) AS total_girls,
-                            SUM(sch_girls_reg_tot + comm_girls_reg_tot) AS total_registered,
-                            SUM(sch_girls_cov_tot + comm_girls_cov_tot) AS total_coverage,
-                            SUM(sch_girls_comp_tot + comm_girls_comp_tot) AS total_compliance,
-                            
-                            -- Calculate HF-level coverage %
-                            AVG(
-                                ((sch_girls_cov_tot + comm_girls_cov_tot) * 100.0) / (sch_girls_tot + comm_girls_tot)
-                            ) AS hf_coverage_perc,
-                            
-                            -- Calculate HF-level compliance %
-                            AVG(
-                                ((sch_girls_comp_tot + comm_girls_comp_tot) * 100.0) / (sch_girls_tot + comm_girls_tot)
-                            ) AS hf_compliance_perc
-
-                        FROM submissions_ifa 
-                        WHERE reporting_year = :year
-                        GROUP BY region, district_name
-                    ) s 
-                    ON m.district = s.district_name 
-                    AND s.region = m.region
-                LEFT JOIN 
-                    geographies g 
-                    ON g.district = m.district
-                WHERE 
-                    m.region = :region
-                    AND m.ifa_treat = 1
-                GROUP BY 
-                    m.district, s.health_facility_count, s.total_girls, s.total_registered, s.total_coverage, s.total_compliance";        
-        $query = $this->db->prepare($sql);
-        $parameters = array(':region' => $region,':year' => $year); 
-        $query->execute($parameters);
-        return $query->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':total_population_fem',        $data['total_population_fem']);
+        $stmt->bindParam(':total_population_male',       $data['total_population_male']);
+        $stmt->bindParam(':total_population_total',      $data['total_population_total']);
+        $stmt->bindParam(':children_0_5_fem',            $data['children_0_5_fem']);
+        $stmt->bindParam(':children_0_5_male',           $data['children_0_5_male']);
+        $stmt->bindParam(':children_0_5_total',          $data['children_0_5_total']);
+        $stmt->bindParam(':enrolled_children_fem',       $data['enrolled_children_fem']);
+        $stmt->bindParam(':enrolled_children_male',      $data['enrolled_children_male']);
+        $stmt->bindParam(':enrolled_children_total',     $data['enrolled_children_total']);
+        $stmt->bindParam(':non_enrolled_children_fem',   $data['non_enrolled_children_fem']);
+        $stmt->bindParam(':non_enrolled_children_male',  $data['non_enrolled_children_male']);
+        $stmt->bindParam(':non_enrolled_children_total', $data['non_enrolled_children_total']);
+        $stmt->bindParam(':school_age_total_fem',        $data['school_age_total_fem']);
+        $stmt->bindParam(':school_age_total_male',       $data['school_age_total_male']);
+        $stmt->bindParam(':school_age_total_total',      $data['school_age_total_total']);
+        $stmt->bindParam(':hfacility_id', $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
     }
 
-    /* public function ifa_get_regional_summaries($month,$year){
-        $sql = "SELECT s.region,
-                    COUNT(DISTINCT(g.hfacility_name)) AS num_facilities_due,
-                    COUNT(DISTINCT(s.health_facility_name)) AS num_facilities,
-                    COALESCE(SUM(s.sch_girls_reg_tot) + SUM(s.comm_girls_reg_tot), 0) AS tot_registered,
-                    COALESCE(SUM(s.sch_girls_cov_tot) + SUM(s.comm_girls_cov_tot), 0) AS tot_coverage,
-                    COALESCE(SUM(s.sch_girls_cov_tot) + SUM(s.comm_girls_cov_tot), 0) AS tot_regional_covered
-                FROM 
-                    submissions_ifa s
-                LEFT JOIN
-                    geographies g 
-                    on g.district=s.district_name
-                WHERE s.reporting_month=:month
-                AND s.reporting_year=:year
-                GROUP BY s.region";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':month' => $month,':year' => $year); 
-        $query->execute($parameters);
-        return $query->fetchAll();
+    // === MDA Coverage ===
+    public function hfEditMDA($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_mda SET
+                    ivm_fem=:ivm_fem, ivm_male=:ivm_male, ivm_total=:ivm_total,
+                    alb_fem=:alb_fem, alb_male=:alb_male, alb_total=:alb_total,
+                    pzq_fem=:pzq_fem, pzq_male=:pzq_male, pzq_total=:pzq_total,
+                    sae_ivm_fem=:sae_ivm_fem, sae_ivm_male=:sae_ivm_male, sae_ivm_total=:sae_ivm_total,
+                    sae_alb_fem=:sae_alb_fem, sae_alb_male=:sae_alb_male, sae_alb_total=:sae_alb_total,
+                    sae_pzq_fem=:sae_pzq_fem, sae_pzq_male=:sae_pzq_male, sae_pzq_total=:sae_pzq_total,
+                    inked_ivm_fem=:inked_ivm_fem, inked_ivm_male=:inked_ivm_male, inked_ivm_total=:inked_ivm_total,
+                    inked_alb_fem=:inked_alb_fem, inked_alb_male=:inked_alb_male, inked_alb_total=:inked_alb_total,
+                    inked_pzq_fem=:inked_pzq_fem, inked_pzq_male=:inked_pzq_male, inked_pzq_total=:inked_pzq_total
+                WHERE hfacility_id=:hfacility_id";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':ivm_fem',          $data['ivm_fem']);
+        $stmt->bindParam(':ivm_male',         $data['ivm_male']);
+        $stmt->bindParam(':ivm_total',        $data['ivm_total']);
+        $stmt->bindParam(':alb_fem',          $data['alb_fem']);
+        $stmt->bindParam(':alb_male',         $data['alb_male']);
+        $stmt->bindParam(':alb_total',        $data['alb_total']);
+        $stmt->bindParam(':pzq_fem',          $data['pzq_fem']);
+        $stmt->bindParam(':pzq_male',         $data['pzq_male']);
+        $stmt->bindParam(':pzq_total',        $data['pzq_total']);
+        $stmt->bindParam(':sae_ivm_fem',      $data['sae_ivm_fem']);
+        $stmt->bindParam(':sae_ivm_male',     $data['sae_ivm_male']);
+        $stmt->bindParam(':sae_ivm_total',    $data['sae_ivm_total']);
+        $stmt->bindParam(':sae_alb_fem',      $data['sae_alb_fem']);
+        $stmt->bindParam(':sae_alb_male',     $data['sae_alb_male']);
+        $stmt->bindParam(':sae_alb_total',    $data['sae_alb_total']);
+        $stmt->bindParam(':sae_pzq_fem',      $data['sae_pzq_fem']);
+        $stmt->bindParam(':sae_pzq_male',     $data['sae_pzq_male']);
+        $stmt->bindParam(':sae_pzq_total',    $data['sae_pzq_total']);
+        $stmt->bindParam(':inked_ivm_fem',    $data['inked_ivm_fem']);
+        $stmt->bindParam(':inked_ivm_male',   $data['inked_ivm_male']);
+        $stmt->bindParam(':inked_ivm_total',  $data['inked_ivm_total']);
+        $stmt->bindParam(':inked_alb_fem',    $data['inked_alb_fem']);
+        $stmt->bindParam(':inked_alb_male',   $data['inked_alb_male']);
+        $stmt->bindParam(':inked_alb_total',  $data['inked_alb_total']);
+        $stmt->bindParam(':inked_pzq_fem',    $data['inked_pzq_fem']);
+        $stmt->bindParam(':inked_pzq_male',   $data['inked_pzq_male']);
+        $stmt->bindParam(':inked_pzq_total',  $data['inked_pzq_total']);
+        $stmt->bindParam(':hfacility_id', $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
     }
 
-    public function ifa_get_regional_summaries_annual($year){
-        $sql = "SELECT region,
-                    COALESCE(SUM(sch_girls_cov_tot) + SUM(comm_girls_cov_tot), 0) AS tot_regional_covered
-                FROM 
-                    submissions_ifa
-                WHERE reporting_year=:year
-                GROUP BY region";
-        $query = $this->db->prepare($sql);
-        $parameters = array(':year' => $year); 
-        $query->execute($parameters);
-        return $query->fetchAll();
-    } */
+    // === Medicines ===
+    public function hfEditMeds($hfacility_id, $data)
+    {
+        $sql = "UPDATE hfacility_drugs SET
+                    ivm_opening=:ivm_opening, alb_opening=:alb_opening, pzq_opening=:pzq_opening,
+                    ivm_received=:ivm_received, alb_received=:alb_received, pzq_received=:pzq_received,
+                    ivm_used=:ivm_used, alb_used=:alb_used, pzq_used=:pzq_used,
+                    ivm_damaged=:ivm_damaged, alb_damaged=:alb_damaged, pzq_damaged=:pzq_damaged,
+                    ivm_batch=:ivm_batch, alb_batch=:alb_batch, pzq_batch=:pzq_batch,
+                    ivm_expiry=:ivm_expiry, alb_expiry=:alb_expiry, pzq_expiry=:pzq_expiry
+                WHERE hfacility_id=:hfacility_id";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindParam(':ivm_opening',   $data['ivm_opening']);
+        $stmt->bindParam(':alb_opening',   $data['alb_opening']);
+        $stmt->bindParam(':pzq_opening',   $data['pzq_opening']);
+        $stmt->bindParam(':ivm_received',  $data['ivm_received']);
+        $stmt->bindParam(':alb_received',  $data['alb_received']);
+        $stmt->bindParam(':pzq_received',  $data['pzq_received']);
+        $stmt->bindParam(':ivm_used',      $data['ivm_used']);
+        $stmt->bindParam(':alb_used',      $data['alb_used']);
+        $stmt->bindParam(':pzq_used',      $data['pzq_used']);
+        $stmt->bindParam(':ivm_damaged',   $data['ivm_damaged']);
+        $stmt->bindParam(':alb_damaged',   $data['alb_damaged']);
+        $stmt->bindParam(':pzq_damaged',   $data['pzq_damaged']);
+        $stmt->bindParam(':ivm_batch',     $data['ivm_batch']);
+        $stmt->bindParam(':alb_batch',     $data['alb_batch']);
+        $stmt->bindParam(':pzq_batch',     $data['pzq_batch']);
+        $stmt->bindParam(':ivm_expiry',    $data['ivm_expiry']);
+        $stmt->bindParam(':alb_expiry',    $data['alb_expiry']);
+        $stmt->bindParam(':pzq_expiry',    $data['pzq_expiry']);
+        $stmt->bindParam(':hfacility_id',  $hfacility_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt;
+    }
+
+
 
 }
