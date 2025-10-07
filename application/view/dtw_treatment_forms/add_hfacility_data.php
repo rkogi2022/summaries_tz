@@ -198,7 +198,7 @@
           </td>
           <td>
             <b class="lang" data-en="Name of Region" data-sw="Jina la Mkoa">Name of Region</b>
-            <input type="text" id="province" name="region" style="background-color:#e0e0e0;" readonly>
+            <input type="text" id="province" name="province" style="background-color:#e0e0e0;" readonly>
           </td>
         </tr>
         <tr>
