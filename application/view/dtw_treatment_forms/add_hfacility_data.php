@@ -1,4 +1,7 @@
-<?php error_reporting(E_ALL); ini_set('display_errors', 1); ?>
+<?php error_reporting(E_ALL); ini_set('display_errors', 1);
+echo "<pre>";
+print_r($facilities ?? 'facilities not set');
+echo "</pre>"; ?>
 <?php
 try {
     $test = $this->db->query("SELECT COUNT(*) AS total FROM geographies")->fetch(PDO::FETCH_ASSOC);
