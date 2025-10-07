@@ -186,13 +186,10 @@ try {
               <!-- Facilities loaded dynamically -->
               <?php
                 $facilities = $this->db->query("SELECT no, hfacility_name, district, province FROM geographies")->fetchAll();
-                foreach ($facilities as $f) {
-                    echo "<option value='{$f['hfacility_name']}' 
-                            data-district='{$f['district']}' 
-                            data-province='{$f['province']}'>
-                            {$f['hfacility_name']}
-                          </option>";
-                }
+              foreach ($facilities as $f) {
+                  echo "<option value='{$f['hfacility_name']}'>{$f['hfacility_name']}</option>";
+              }
+
               ?>
             </select>
           </td>

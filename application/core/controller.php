@@ -37,6 +37,7 @@ class Controller
 
         // $this->db = new PDO(DB_TYPE . ':host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET, DB_USER, DB_PASS, $options);
                 $this->db = new PDO(DB_TYPE . ':host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET, DB_USER, DB_PASS, $options);
+                //$this->db = new PDO('mysql:host=localhost;dbname=summaries_tz;charset=utf8', 'root', '');
     }
 
     /**

@@ -5,6 +5,8 @@ class healthfacility extends Controller
    
     public function index(){
 
+        $district = $_SESSION['district'] ?? null;
+        $facilities = $this->model->getAllHFs($district);
         require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
         require APP . 'view/dtw_treatment_forms/add_hfacility_data.php';
     }
