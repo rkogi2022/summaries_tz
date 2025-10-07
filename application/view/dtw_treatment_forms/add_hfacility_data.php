@@ -1,7 +1,7 @@
 <?php error_reporting(E_ALL); ini_set('display_errors', 1); ?>
 <?php
 try {
-    $test = $this->db->query("SELECT COUNT(*) AS total FROM geographies")->fetch();
+    $test = $this->db->query("SELECT COUNT(*) AS total FROM geographies")->fetch(PDO::FETCH_ASSOC);
     echo "DB connected: " . $test['total'];
 } catch (Exception $e) {
     echo "DB error: " . $e->getMessage();
