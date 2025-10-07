@@ -187,7 +187,7 @@
       <option disabled>No facilities found for this district</option>
   <?php endif; ?>
 </select>
-<pre><?php print_r($facilities[0]); ?></pre>
+
 
           </td>
           <td>
