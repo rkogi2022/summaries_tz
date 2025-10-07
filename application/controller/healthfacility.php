@@ -186,11 +186,7 @@ class healthfacility extends Controller
         $mda            = $fullData['mda'] ?? [];
         $meds           = $fullData['meds'] ?? [];
 
-        echo "<pre>";
-print_r($fullData);
-echo "</pre>";
-exit;
-
+        
         // Pass to the view
         require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
         require APP . 'view/dtw_summaries/view_health_facility.php';
