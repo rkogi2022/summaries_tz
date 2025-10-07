@@ -120,21 +120,29 @@ class Model
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getAllHFs($district)
-    {
-        $sql = "SELECT g.no AS id, g.hfacility_name, y.district 
+public function getAllHFs($district = null)
+{
+    if ($district) {
+        $sql = "SELECT g.no AS id, g.hfacility_name, y.district
                 FROM geographies g
-                JOIN microplan_2025 y ON g.district = y.district 
-                WHERE g.district = :district 
+                JOIN microplan_2025 y ON g.district = y.district
+                WHERE g.district = :district
                 AND g.user_removed = 0
-                ORDER BY g.hfacility_name ASC;";
-
+                ORDER BY g.hfacility_name ASC";
         $query = $this->db->prepare($sql);
-        $parameters = array(':district' => $district); 
-        $query->execute($parameters);
-
-        return $query->fetchAll(PDO::FETCH_ASSOC);
+        $query->execute([':district' => $district]);
+    } else {
+        // Fallback: show all facilities if no district is set
+        $sql = "SELECT no AS id, hfacility_name, district
+                FROM geographies
+                WHERE user_removed = 0
+                ORDER BY hfacility_name ASC";
+        $query = $this->db->query($sql);
     }
+
+    return $query->fetchAll(PDO::FETCH_ASSOC);
+}
+
 
       /** ---------------- DISTRICT AND WHAT THEY ARE TREATING-------------------- **/
           // Check if a district is treating SCHISTO (PZQ)
