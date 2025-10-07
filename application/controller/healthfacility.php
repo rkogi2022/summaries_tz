@@ -3,16 +3,16 @@
 class healthfacility extends Controller
 {
    
-public function index()
-{
-    if (session_status() === PHP_SESSION_NONE) session_start();
-    $district = $_SESSION['district'] ?? null;
+    public function index()
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $district = $_SESSION['district'] ?? null;
 
-    $facilities = $this->model->getAllHFs($district);
+        $facilities = $this->model->getAllHFs($district);
 
-    require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
-    require APP . 'view/dtw_treatment_forms/add_hfacility_data.php';
-}
+        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_treatment_forms/add_hfacility_data.php';
+    }
 
 
     public function getFacilitiesByDistrict()
@@ -185,6 +185,11 @@ public function index()
         $population     = $fullData['population'] ?? [];
         $mda            = $fullData['mda'] ?? [];
         $meds           = $fullData['meds'] ?? [];
+
+        echo "<pre>";
+print_r($fullData);
+echo "</pre>";
+exit;
 
         // Pass to the view
         require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
