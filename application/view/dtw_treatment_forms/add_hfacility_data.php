@@ -1,15 +1,3 @@
-<?php error_reporting(E_ALL); ini_set('display_errors', 1);
-echo "<pre>";
-print_r($facilities ?? 'facilities not set');
-echo "</pre>"; ?>
-<?php
-try {
-    $test = $this->db->query("SELECT COUNT(*) AS total FROM geographies")->fetch(PDO::FETCH_ASSOC);
-    echo "DB connected: " . $test['total'];
-} catch (Exception $e) {
-    echo "DB error: " . $e->getMessage();
-}
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -184,20 +172,21 @@ try {
         <tr>
           <td colspan="2">
             <b class="lang" data-en="Health Facility Name:" data-sw="Jina la Kituo cha Afya:"></b>
-<select id="hfacility" name="hfacility_name" required>
-  <option value="">-- Select Facility --</option>
-  <?php if (!empty($facilities)): ?>
-      <?php foreach ($facilities as $f): ?>
-          <option value="<?= htmlspecialchars($f['hfacility_name']) ?>">
-              <?= htmlspecialchars($f['hfacility_name']) ?>
-          </option>
-      <?php endforeach; ?>
-  <?php else: ?>
-      <option disabled>No facilities found for this district</option>
-  <?php endif; ?>
-</select>
-
-
+            <select id="hfacility" name="hfacility_name" required>
+              <option value="">-- Select Facility --</option>
+              <?php if (!empty($facilities)): ?>
+                  <?php foreach ($facilities as $f): ?>
+                      <option 
+                          value="<?= htmlspecialchars($f['hfacility_name']) ?>"
+                          data-district="<?= htmlspecialchars($f['district']) ?>"
+                          data-province="<?= htmlspecialchars($f['province'] ?? '') ?>">
+                          <?= htmlspecialchars($f['hfacility_name']) ?>
+                      </option>
+                  <?php endforeach; ?>
+              <?php else: ?>
+                  <option disabled>No facilities found for this district</option>
+              <?php endif; ?>
+            </select>
           </td>
           <td>
             <b class="lang" data-en="Ward" data-sw="Kata"></b>
