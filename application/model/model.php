@@ -120,16 +120,33 @@ class Model
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-public function getAllHFs($district)
+public function getAllHFs($district = null)
 {
-    $sql = "SELECT g.no AS id, g.hfacility_name, g.district, g.province 
-            FROM geographies g
-            WHERE g.district = :district 
-              AND g.user_removed = 0
-            ORDER BY g.hfacility_name ASC;";
-
-    $query = $this->db->prepare($sql);
-    $query->execute([':district' => $district]);
+    if ($district) {
+        $sql = "SELECT 
+                    g.no AS id, 
+                    g.hfacility_name, 
+                    g.district, 
+                    g.province
+                FROM geographies g
+                JOIN microplan_2025 y ON g.district = y.district
+                WHERE g.district = :district
+                  AND g.user_removed = 0
+                ORDER BY g.hfacility_name ASC";
+        $query = $this->db->prepare($sql);
+        $query->execute([':district' => $district]);
+    } else {
+        // Fallback: show all facilities if no district is set
+        $sql = "SELECT 
+                    no AS id, 
+                    hfacility_name, 
+                    district, 
+                    province
+                FROM geographies
+                WHERE user_removed = 0
+                ORDER BY hfacility_name ASC";
+        $query = $this->db->query($sql);
+    }
 
     return $query->fetchAll(PDO::FETCH_ASSOC);
 }
