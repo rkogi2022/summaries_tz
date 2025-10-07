@@ -179,7 +179,7 @@
           <option 
               value="<?= htmlspecialchars($f['hfacility_name']) ?>"
               data-district="<?= htmlspecialchars($f['district']) ?>"
-              data-province="<?= htmlspecialchars($f['region'] ?? '') ?>">
+              data-province="<?= htmlspecialchars($f['province'] ?? '') ?>">
               <?= htmlspecialchars($f['hfacility_name']) ?>
           </option>
       <?php endforeach; ?>
