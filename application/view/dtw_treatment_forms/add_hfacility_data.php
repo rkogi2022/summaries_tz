@@ -172,21 +172,22 @@
         <tr>
           <td colspan="2">
             <b class="lang" data-en="Health Facility Name:" data-sw="Jina la Kituo cha Afya:"></b>
-            <select id="hfacility" name="hfacility_name" required>
-              <option value="">-- Select Facility --</option>
-              <?php if (!empty($facilities)): ?>
-                  <?php foreach ($facilities as $f): ?>
-                      <option 
-                          value="<?= htmlspecialchars($f['hfacility_name']) ?>"
-                          data-district="<?= htmlspecialchars($f['district']) ?>"
-                          data-province="<?= htmlspecialchars($f['province'] ?? '') ?>">
-                          <?= htmlspecialchars($f['hfacility_name']) ?>
-                      </option>
-                  <?php endforeach; ?>
-              <?php else: ?>
-                  <option disabled>No facilities found for this district</option>
-              <?php endif; ?>
-            </select>
+<select id="hfacility" name="hfacility_name" required>
+  <option value="">-- Select Facility --</option>
+  <?php if (!empty($facilities)): ?>
+      <?php foreach ($facilities as $f): ?>
+          <option 
+              value="<?= htmlspecialchars($f['hfacility_name']) ?>"
+              data-district="<?= htmlspecialchars($f['district']) ?>"
+              data-province="<?= htmlspecialchars($f['region'] ?? '') ?>">
+              <?= htmlspecialchars($f['hfacility_name']) ?>
+          </option>
+      <?php endforeach; ?>
+  <?php else: ?>
+      <option disabled>No facilities found for this district</option>
+  <?php endif; ?>
+</select>
+
           </td>
           <td>
             <b class="lang" data-en="Ward" data-sw="Kata"></b>
@@ -198,7 +199,7 @@
           </td>
           <td>
             <b class="lang" data-en="Name of Region" data-sw="Jina la Mkoa">Name of Region</b>
-            <input type="text" id="province" name="province" style="background-color:#e0e0e0;" readonly>
+            <input type="text" id="province" name="region" style="background-color:#e0e0e0;" readonly>
           </td>
         </tr>
         <tr>
