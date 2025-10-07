@@ -1,3 +1,12 @@
+<?php error_reporting(E_ALL); ini_set('display_errors', 1); ?>
+<?php
+try {
+    $test = $this->db->query("SELECT COUNT(*) AS total FROM geographies")->fetch();
+    echo "DB connected: " . $test['total'];
+} catch (Exception $e) {
+    echo "DB error: " . $e->getMessage();
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -784,6 +793,7 @@
       </button>
     </form>
   </div>
+
 
   <script>
     //changing the language

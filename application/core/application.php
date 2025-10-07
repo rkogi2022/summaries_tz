@@ -22,18 +22,18 @@ class Application
 
         // Default controller if none provided
         if (!$this->url_controller) {
-            require APP . 'controller/Home.php';
-            $page = new Home();
+            require APP . 'controller/home.php';
+            $page = new home(); // lowercase class name
             $page->index();
             return;
         }
 
-        // Make controller name case-insensitive
-        $controllerFile = APP . 'controller/' . ucfirst(strtolower($this->url_controller)) . '.php';
+        // Use lowercase filenames and class names
+        $controllerFile = APP . 'controller/' . strtolower($this->url_controller) . '.php';
 
         if (file_exists($controllerFile)) {
             require $controllerFile;
-            $controllerName = ucfirst(strtolower($this->url_controller));
+            $controllerName = strtolower($this->url_controller); // lowercase class
             $this->url_controller = new $controllerName();
 
             // Call the action if it exists and is not null

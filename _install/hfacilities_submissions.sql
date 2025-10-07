@@ -11,7 +11,7 @@ CREATE TABLE `hfacility_general_data` (
     `mda_end_date` DATE,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `fk_hfacility` FOREIGN KEY (`hfacility_name`) REFERENCES `geographies`(`hfacility_name`)
-);
+)ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_general_statistics`;
 CREATE TABLE IF NOT EXISTS `hfacility_general_statistics` (
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `hfacility_general_statistics` (
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_advocacy`;
 CREATE TABLE IF NOT EXISTS `hfacility_advocacy` (
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS `hfacility_advocacy` (
   `other_advocacy_activities` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_training`;
 CREATE TABLE IF NOT EXISTS `hfacility_training` (
@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS `hfacility_training` (
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_population`;
 CREATE TABLE `hfacility_population` (
@@ -118,7 +118,7 @@ CREATE TABLE `hfacility_population` (
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   
   FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_mda`;
 CREATE TABLE `hfacility_mda` (
@@ -163,7 +163,7 @@ CREATE TABLE `hfacility_mda` (
 
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 DROP TABLE IF EXISTS `hfacility_drugs`;
 CREATE TABLE `hfacility_drugs` (
@@ -196,4 +196,4 @@ CREATE TABLE `hfacility_drugs` (
 
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`hfacility_id`) REFERENCES `hfacility_general_data`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;

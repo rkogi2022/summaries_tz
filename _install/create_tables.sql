@@ -19,17 +19,22 @@ DEFAULT CHARSET=latin1;
 
 
 
--- sample data: please edit it to suit your needs 
----INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("admin@test.com", "admin", NULL, NULL);
+-- Sample data for staff_login
 
----INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("program@test.com", "program", NULL, NULL);
+INSERT INTO staff_login (email, role, ou_province, ou_district) 
+VALUES ("admin@test.com", "admin", NULL, NULL);
 
----INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("province@test.com", "province", "Arusha", NULL);
+INSERT INTO staff_login (email, role, ou_province, ou_district) 
+VALUES ("program@test.com", "program", NULL, NULL);
 
----INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("district@test.com", "district", "Manyara", "Babati District Council");
+INSERT INTO staff_login (email, role, ou_province, ou_district) 
+VALUES ("province@test.com", "province", "Arusha", NULL);
 
----INSERT INTO staff_login (email, role, ou_province, ou_district) VALUES ("arusha@test.com", "district", "Arusha", "Arusha District Council");
+INSERT INTO staff_login (email, role, ou_province, ou_district) 
+VALUES ("district@test.com", "district", "Manyara", "Babati District Council");
 
+INSERT INTO staff_login (email, role, ou_province, ou_district) 
+VALUES ("arusha@test.com", "district", "Arusha", "Arusha District Council");
 
 -- --------------------------------------------------------
 
