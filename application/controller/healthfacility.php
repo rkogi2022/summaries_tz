@@ -10,7 +10,7 @@ class healthfacility extends Controller
 
         $facilities = $this->model->getAllHFs($district);
 
-        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_treatment_forms/headers.php';
         require APP . 'view/dtw_treatment_forms/add_hfacility_data.php';
     }
 
@@ -51,7 +51,7 @@ class healthfacility extends Controller
             $districtsByProvince[$provinceName] = $this->model->districts_list($provinceName);
         }
 
-        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_summaries/headers.php';
         require APP . 'view/dtw_summaries/summaries.php';
     }
 
@@ -122,14 +122,17 @@ class healthfacility extends Controller
         }
 
         // Step 4: Load view for selecting facility and period
-        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_summaries/headers.php';
         require APP . 'view/dtw_summaries/hf_period_selection.php';
     }
 
     public function viewHealthFacilityDetails()
     {
         if ($this->model === null) {
-            die("Model not loaded properly!");
+            // Instead of die(), redirect with error
+            $_SESSION['error'] = "Model not loaded properly!";
+            header('Location: ' . URL . 'healthfacility/selectFacilityAndPeriod');
+            exit();
         }
 
         // Get inputs
@@ -138,13 +141,17 @@ class healthfacility extends Controller
         $year = isset($_GET['year']) ? (int)$_GET['year'] : null;
 
         if (!$facility_id) {
-            die("No valid facility selected.");
+            $_SESSION['error'] = "No valid facility selected.";
+            header('Location: ' . URL . 'healthfacility/selectFacilityAndPeriod');
+            exit();
         }
 
         // Get facility info from geographies
         $facility = $this->model->getFacilityById($facility_id);
         if (!$facility) {
-            die("No valid facility selected.");
+            $_SESSION['error'] = "No valid facility selected.";
+            header('Location: ' . URL . 'healthfacility/selectFacilityAndPeriod');
+            exit();
         }
 
         $hfacility_name = $facility['hfacility_name'];
@@ -168,7 +175,14 @@ class healthfacility extends Controller
         }
 
         if (empty($records)) {
-            die("No detailed data found for selected facility and period.");
+            // Store error in session and redirect back to wizard
+            $_SESSION['error'] = "No detailed data found for " . htmlspecialchars($hfacility_name) . 
+                                ($month && $year ? " for " . date('F Y', mktime(0, 0, 0, $month, 1, $year)) : "");
+            header('Location: ' . URL . 'healthfacility/selectFacilityAndPeriod?province=' . urlencode($_GET['province'] ?? '') . 
+                '&district=' . urlencode($_GET['district'] ?? '') . 
+                '&facility_id=' . $facility_id . 
+                ($year ? '&year=' . $year : ''));
+            exit();
         }
 
         // Take the first record's ID
@@ -186,9 +200,8 @@ class healthfacility extends Controller
         $mda            = $fullData['mda'] ?? [];
         $meds           = $fullData['meds'] ?? [];
 
-        
         // Pass to the view
-        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_summaries/headers.php';
         require APP . 'view/dtw_summaries/view_health_facility.php';
     }
 

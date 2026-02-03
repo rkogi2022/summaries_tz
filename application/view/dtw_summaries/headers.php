@@ -60,8 +60,7 @@
         background-color: #ecfafb;
         border-bottom: 3px solid #05545a;
       }
-
-      .dropdown {
+            .dropdown {
         position: relative;
         display: inline-block;
       }
@@ -97,33 +96,37 @@
       .dropdown:hover .dropdown-content {
         display: block;
       }
-
     </style>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 </head>
 <body>
-  <div class="top-nav dfaicjcsbg2" >
-    <a href="<?php echo URL; ?>home/index">
-      <img src="<?php echo URL; ?>img/ea_logo.png" alt="logo" style="padding: 10px; width: 150px; height: auto;">
-    </a>
-    <div >
-      <a href="<?php echo URL; ?>home/index" class="nav-option" style="padding:.8rem 1rem">HOME</a>
-        <div class="dropdown">
-      <a href="javascript:void(0);" class="nav-option dropdown-toggle">TREATMENT FORM <i class="fas fa-caret-down"></i></a>
+<div class="top-nav dfaicjcsbg2" >
+  <a href="<?php echo URL; ?>home/index">
+    <img src="<?php echo URL; ?>img/ea_logo.png" alt="logo" style="padding: 10px; width: 150px; height: auto;">
+  </a>
+  <div>
+    <!-- TREATMENT FORMS Dropdown -->
+    <div class="dropdown">
+      <a href="javascript:void(0);" class="nav-option dropdown-toggle">TREATMENT FORMS <i class="fas fa-caret-down"></i></a>
       <div class="dropdown-content">
-        <a href="<?php echo URL; ?>district/index">DISTRICT</a>
         <a href="<?php echo URL; ?>healthfacility/index">HEALTH FACILITY</a>
+        <a href="<?php echo URL; ?>district/index">DISTRICT</a>    
       </div>
     </div>
-      <a href="<?php echo URL; ?>healthfacility/submissions" class="nav-option ">SUBMISSIONS</a>
 
-
+    <!-- SUBMISSIONS Dropdown -->
+    <div class="dropdown">
+      <a href="javascript:void(0);" class="nav-option dropdown-toggle">SUBMISSIONS <i class="fas fa-caret-down"></i></a>
+      <div class="dropdown-content">
+        <!-- <a href="<?php echo URL; ?>district/submissions">DISTRICT</a> -->
+        <a href="<?php echo URL; ?>healthfacility/submissions">HEALTH FACILITY</a>
+      </div>
     </div>
-    <div class="dfaicjcsbg2">
-      <p style="font-size:14px; font-weight:bold;">Welcome, <?php echo isset($_SESSION['user']) ? htmlspecialchars($_SESSION['user']) : ""; ?>.</p>
-      <a href="<?php echo URL; ?>login/logout" class="bt-logout ">LOGOUT</a>
-    </div>
-   
   </div>
+  <div class="dfaicjcsbg2">
+    <p style="font-size:14px; font-weight:bold;">Welcome, <?php echo isset($_SESSION['user']) ? htmlspecialchars($_SESSION['user']) : ""; ?>.</p>
+    <a href="<?php echo URL; ?>login/logout" class="bt-logout ">LOGOUT</a>
+  </div>
+</div>
 

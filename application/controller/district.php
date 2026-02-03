@@ -5,7 +5,7 @@ class district extends Controller
    
     public function index(){
 
-        require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+        require APP . 'view/dtw_treatment_forms/headers.php';
         require APP . 'view/dtw_treatment_forms/district_form.php';
     }
 
