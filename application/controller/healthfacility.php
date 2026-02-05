@@ -1,4 +1,6 @@
 <?php
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class healthfacility extends Controller
 {
@@ -581,122 +583,119 @@ class healthfacility extends Controller
     }
 
     //all submissions summaries for all health facilities
-public function viewData()
-{
-    if (session_status() === PHP_SESSION_NONE) session_start();
-    
-    // Get user info from session
-    $userDistrict = $_SESSION['district'] ?? null;
-    $userRegion = $_SESSION['region'] ?? null;
-    
-    // Get ALL filter parameters from GET
-    $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
-    $regionFilter = $_GET['region'] ?? $userRegion ?? null;
-    $diseaseFilter = $_GET['disease'] ?? null;
-    $yearFilter = $_GET['year'] ?? null;
-    $monthFilter = $_GET['month'] ?? null;
-    
-    // Get data based on ALL filters
-    $submissions = $this->model->getAllSubmissionsView(
-        $districtFilter, 
-        $regionFilter, 
-        $diseaseFilter,
-        $yearFilter,
-        $monthFilter
-    );
-    
-    // Convert submissions from objects to arrays if needed
-    if (!empty($submissions) && is_object($submissions[0])) {
-        $submissions = array_map(function($item) {
-            return (array)$item;
-        }, $submissions);
-    }
-    
-    // Get summary statistics
-    $summary = $this->model->getSubmissionsSummary($districtFilter);
-    
-    // Get provinces (regions)
-    $provinces = $this->model->province_list();
-    // Convert provinces from objects to arrays if needed
-    if (!empty($provinces) && is_object($provinces[0])) {
-        $provinces = array_map(function($item) {
-            return (array)$item;
-        }, $provinces);
-    }
-    
-    // Get districts by province
-    $districtsByProvince = [];
-    foreach ($provinces as $province) {
-        $provinceName = $province['province'];
-        $districts = $this->model->districts_list($provinceName);
-        // Convert districts from objects to arrays if needed
-        if (!empty($districts) && is_object($districts[0])) {
-            $districts = array_map(function($item) {
+    public function viewData()
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+
+        // Get user info from session
+        $userDistrict = $_SESSION['district'] ?? null;
+        $userRegion = $_SESSION['region'] ?? null;
+
+        // Get ALL filter parameters from GET
+        $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
+        $regionFilter = $_GET['region'] ?? $userRegion ?? null;
+        $diseaseFilter = $_GET['disease'] ?? null;
+        $yearFilter = $_GET['year'] ?? null;
+        $monthFilter = $_GET['month'] ?? null;
+
+        // Get data based on ALL filters
+        $submissions = $this->model->getAllSubmissionsView(
+            $districtFilter, 
+            $regionFilter, 
+            $diseaseFilter,
+            $yearFilter,
+            $monthFilter
+        );
+
+        // Convert submissions from objects to arrays if needed
+        if (!empty($submissions) && is_object($submissions[0])) {
+            $submissions = array_map(function($item) {
                 return (array)$item;
-            }, $districts);
+            }, $submissions);
         }
-        $districtsByProvince[$provinceName] = $districts;
-    }
-    
-    // Flatten districts for the district dropdown
-    $allDistricts = [];
-    foreach ($districtsByProvince as $provinceDistricts) {
-        foreach ($provinceDistricts as $district) {
-            $allDistricts[] = $district['district'];
+
+        // If Excel download requested, generate and output it
+        if (isset($_GET['download']) && $_GET['download'] === 'excel') {
+            $this->download_excel_report($submissions); // Pass filtered data
+            exit; // Important: stop further HTML output
         }
-    }
-    
-    // Get districts for selected province (for dropdown)
-    $districtsForSelectedProvince = [];
-    if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
-        $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
-    }
-    
-    // === ADD THIS: Get available months by year from data ===
-    $monthsByYear = [];
-    if (!empty($submissions)) {
-        foreach ($submissions as $sub) {
-            if (!empty($sub['submitted_by'])) {
-                $year = date('Y', strtotime($sub['submitted_by']));
-                $month = date('m', strtotime($sub['submitted_by']));
-                if (!isset($monthsByYear[$year])) {
-                    $monthsByYear[$year] = [];
-                }
-                if (!in_array($month, $monthsByYear[$year])) {
+
+        // Get summary statistics
+        $summary = $this->model->getSubmissionsSummary($districtFilter);
+
+        // Get provinces (regions)
+        $provinces = $this->model->province_list();
+        if (!empty($provinces) && is_object($provinces[0])) {
+            $provinces = array_map(function($item) {
+                return (array)$item;
+            }, $provinces);
+        }
+
+        // Get districts by province
+        $districtsByProvince = [];
+        foreach ($provinces as $province) {
+            $provinceName = $province['province'];
+            $districts = $this->model->districts_list($provinceName);
+            if (!empty($districts) && is_object($districts[0])) {
+                $districts = array_map(function($item) {
+                    return (array)$item;
+                }, $districts);
+            }
+            $districtsByProvince[$provinceName] = $districts;
+        }
+
+        // Flatten districts for dropdown
+        $allDistricts = [];
+        foreach ($districtsByProvince as $provinceDistricts) {
+            foreach ($provinceDistricts as $district) {
+                $allDistricts[] = $district['district'];
+            }
+        }
+
+        // Get districts for selected province (for dropdown)
+        $districtsForSelectedProvince = [];
+        if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
+            $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
+        }
+
+        // Available months by year
+        $monthsByYear = [];
+        if (!empty($submissions)) {
+            foreach ($submissions as $sub) {
+                if (!empty($sub['submitted_by'])) {
+                    $year = date('Y', strtotime($sub['submitted_by']));
+                    $month = date('m', strtotime($sub['submitted_by']));
                     $monthsByYear[$year][] = $month;
                 }
             }
+            foreach ($monthsByYear as &$months) {
+                $months = array_unique($months);
+                sort($months);
+            }
         }
+
+        // Prepare data for view
+        $data = [
+            'submissions' => $submissions,
+            'summary' => $summary,
+            'provinces' => $provinces,
+            'districtsByProvince' => $districtsByProvince,
+            'allDistricts' => $allDistricts,
+            'districtsForSelectedProvince' => $districtsForSelectedProvince,
+            'monthsByYear' => $monthsByYear,
+            'filters' => [
+                'current_district' => $districtFilter,
+                'current_region' => $regionFilter,
+                'current_disease' => $diseaseFilter,
+                'current_year' => $yearFilter,
+                'current_month' => $monthFilter
+            ]
+        ];
+
+        // Load the view
+        require APP . 'view/dtw_treatment_forms/headers.php';
+        require APP . 'view/dtw_summaries/hf_summaries_dashboard.php';
     }
-    
-    // Sort months within each year
-    foreach ($monthsByYear as &$months) {
-        sort($months);
-    }
-    // ======================================================
-    
-    // Prepare data for view
-    $data = [
-        'submissions' => $submissions,
-        'summary' => $summary,
-        'provinces' => $provinces,
-        'districtsByProvince' => $districtsByProvince,
-        'allDistricts' => $allDistricts,
-        'districtsForSelectedProvince' => $districtsForSelectedProvince,
-        'monthsByYear' => $monthsByYear, // ← ADD THIS
-        'filters' => [
-            'current_district' => $districtFilter,
-            'current_region' => $regionFilter,
-            'current_disease' => $diseaseFilter,
-            'current_year' => $yearFilter,
-            'current_month' => $monthFilter
-        ]
-    ];
-    
-    // Load the view
-    require APP . 'view/dtw_treatment_forms/headers.php';
-    require APP . 'view/dtw_summaries/hf_summaries_dashboard.php';
-}
 
     //downloading excel data for health facility
     public function health_facilities_submissions()
@@ -804,74 +803,38 @@ public function viewData()
         $this->load->view('health_facilities_submissions', $data);
     }
 
-private function download_excel_report($filters)
-{
-    // Get filtered data
-    $submissions = $this->model->get_submissions_with_filters($filters);
-    
-    // Convert submissions from objects to arrays if needed
-    if (!empty($submissions) && is_object($submissions[0])) {
-        $submissions = array_map(function($item) {
-            return (array)$item;
-        }, $submissions);
-    }
-    
-    if (empty($submissions)) {
-        $_SESSION['error'] = 'No data found for the selected filters.';
-        header('Location: ' . $_SERVER['HTTP_REFERER']);
-        exit;
-    }
-    
-    try {
+    private function download_excel_report($submissions)
+    {
+        // Clean output buffers
+        if (ob_get_length()) ob_end_clean();
+
+        // Create new spreadsheet
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        
-        // Set document properties
-        $spreadsheet->getProperties()
-            ->setCreator("Summaries Tz")
-            ->setTitle("Health Facilities Submissions Report")
-            ->setSubject("Program Data")
-            ->setDescription("Report generated from Summaries TZ system");
-        
-        // Set headers with grouping and column spans
+
+        // ========== SET EXCEL HEADERS ==========
         $this->set_excel_headers($sheet);
-        
-        // Add data rows
+
+        // ========== FILL EXCEL DATA ==========
         $this->add_excel_data($sheet, $submissions);
-        
-        // Auto-size columns
-        $this->auto_size_columns($sheet);
-        
-        // Generate filename with timestamp
-        $filename = 'Health Facilities_Submissions_' . date('Y-m-d_H-i-s') . '.xlsx';
-        
-        // **Alternative: Save to temporary file first**
-        $temp_file = sys_get_temp_dir() . '/' . $filename;
-        $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-        $writer->save($temp_file);
-        
-        // **Clear all buffers**
-        if (ob_get_length()) ob_end_clean();
-        
-        // **Send file using readfile()**
+
+        // Autosize columns (optional, for readability)
+        $highestColumn = $sheet->getHighestColumn();
+        foreach (range('A', $highestColumn) as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // ========== OUTPUT EXCEL FILE ==========
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
-        header('Content-Length: ' . filesize($temp_file));
+        header('Content-Disposition: attachment;filename="healthfacility_data.xlsx"');
         header('Cache-Control: max-age=0');
         header('Pragma: no-cache');
         header('Expires: 0');
-        
-        readfile($temp_file);
-        
-        // Clean up temp file
-        unlink($temp_file);
+
+        $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+        $writer->save('php://output');
         exit;
-        
-    } catch (Exception $e) {
-        error_log("Excel generation error: " . $e->getMessage());
-        die("Error generating Excel file: " . htmlspecialchars($e->getMessage()));
     }
-}
 
     private function set_excel_headers(&$sheet)
     {

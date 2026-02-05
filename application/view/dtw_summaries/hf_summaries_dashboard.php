@@ -1,3 +1,4 @@
+
 <div class="dashboard-container">
     <!-- Header Section -->
     <div class="dashboard-header">
@@ -234,7 +235,7 @@
                 </div>
             </div>
 
-            <div class="card download-card" onclick="downloadExcel()" style="cursor: pointer;">
+            <div class="card download-card" onclick="downloadExcelNow()" style="cursor: pointer;">
                 <div class="card-icon">📥</div>
                 <div class="card-content">
                     <div class="card-value">Download</div>
@@ -888,47 +889,54 @@
 </div>
 
 <script>
-// JavaScript to handle region/district filtering
+// JavaScript to handle region/province -> district filtering
 function updateDistricts(regionValue) {
     const districtSelect = document.getElementById('district');
-    
-    // Clear current options but keep "All Districts"
+
+    // Clear current options and add "All Districts"
     districtSelect.innerHTML = '<option value="">All Districts</option>';
-    
-    // If no region selected, show all districts
-    if (!regionValue) {
-        <?php 
-        if (!empty($allDistricts) && is_array($allDistricts)) {
-            echo 'const allDistricts = ' . json_encode($allDistricts) . ';';
-            echo 'if (allDistricts) {';
-            echo '  allDistricts.forEach(district => {';
-            echo '    districtSelect.innerHTML += `<option value="${district}">${district}</option>`;';
-            echo '  });';
-            echo '}';
-        }
-        ?>
+
+    <?php
+    // Prepare allDistricts as JS array
+    if (!empty($allDistricts) && is_array($allDistricts)) {
+        echo 'const allDistricts = ' . json_encode($allDistricts) . ';';
     } else {
-        // Show districts for selected province
-        <?php 
-        if (!empty($districtsByProvince) && is_array($districtsByProvince)) {
-            echo 'const districtsByProvince = ' . json_encode($districtsByProvince) . ';';
-            echo 'if (districtsByProvince && districtsByProvince[regionValue]) {';
-            echo '  districtsByProvince[regionValue].forEach(district => {';
-            echo '    let districtName = "";';
-            echo '    if (typeof district === "object" && district !== null) {';
-            echo '      districtName = district.district || district.name || JSON.stringify(district);';
-            echo '    } else {';
-            echo '      districtName = String(district);';
-            echo '    }';
-            echo '    if (districtName) {';
-            echo '      districtSelect.innerHTML += `<option value="${districtName}">${districtName}</option>`;';
-            echo '    }';
-            echo '  });';
-            echo '}';
-        }
-        ?>
+        echo 'const allDistricts = [];';
     }
-    
+
+    // Prepare districtsByProvince as JS object
+    if (!empty($districtsByProvince) && is_array($districtsByProvince)) {
+        echo 'const districtsByProvince = ' . json_encode($districtsByProvince) . ';';
+    } else {
+        echo 'const districtsByProvince = {};';
+    }
+    ?>
+
+    let districtsToShow = [];
+
+    if (!regionValue) {
+        // No province selected → show all districts
+        districtsToShow = allDistricts;
+    } else {
+        // Province selected → show only districts of that province
+        if (districtsByProvince[regionValue] && Array.isArray(districtsByProvince[regionValue])) {
+            districtsToShow = districtsByProvince[regionValue];
+        }
+    }
+
+    // Add districts to dropdown
+    districtsToShow.forEach(district => {
+        let districtName = '';
+        if (typeof district === 'object' && district !== null) {
+            districtName = district.district || district.name || JSON.stringify(district);
+        } else {
+            districtName = String(district);
+        }
+        if (districtName) {
+            districtSelect.innerHTML += `<option value="${districtName}">${districtName}</option>`;
+        }
+    });
+
     // Restore previously selected district if any
     const currentDistrict = "<?php echo !empty($filters['current_district']) ? $filters['current_district'] : ''; ?>";
     if (currentDistrict) {
@@ -936,130 +944,77 @@ function updateDistricts(regionValue) {
     }
 }
 
-// Function to update available months based on selected year
+// Function to update months based on selected year
 function updateAvailableMonths() {
     const yearSelect = document.getElementById('year');
     const monthSelect = document.getElementById('month');
     const selectedYear = yearSelect.value;
-    
-    // Get all month options
     const allMonthOptions = Array.from(monthSelect.options);
-    
-    if (!selectedYear) {
-        // If no year selected, show all months (enable all options)
-        allMonthOptions.forEach(option => {
-            option.style.display = '';
-            option.disabled = false;
-        });
-        return;
-    }
-    
-    // Get available months data from PHP
-    <?php 
-    // Pass monthsByYear to JavaScript
+
+    <?php
     if (!empty($monthsByYear)) {
         echo 'const monthsByYear = ' . json_encode($monthsByYear) . ';';
-        echo 'const availableMonths = monthsByYear[selectedYear] || [];';
-        
-        // Show/hide month options
-        echo 'allMonthOptions.forEach(option => {';
-        echo '  if (option.value === "") {';
-        echo '    // Always show "All Months" option';
-        echo '    option.style.display = "";';
-        echo '    option.disabled = false;';
-        echo '  } else {';
-        echo '    // Convert month value to number for comparison';
-        echo '    const monthNum = parseInt(option.value);';
-        echo '    // Check if this month is available for selected year';
-        echo '    const isAvailable = availableMonths.length === 0 || availableMonths.some(m => parseInt(m) === monthNum);';
-        echo '    if (!isAvailable) {';
-        echo '      // Hide months not available for selected year';
-        echo '      option.style.display = "none";';
-        echo '      option.disabled = true;';
-        echo '    } else {';
-        echo '      // Show available months';
-        echo '      option.style.display = "";';
-        echo '      option.disabled = false;';
-        echo '    }';
-        echo '  }';
-        echo '});';
-        
-        // Reset month selection if current month is not available for selected year
-        echo 'const currentMonth = "' . (!empty($filters['current_month']) ? $filters['current_month'] : '') . '";';
-        echo 'if (currentMonth && availableMonths.length > 0) {';
-        echo '  const monthNum = parseInt(currentMonth);';
-        echo '  const monthAvailable = availableMonths.some(m => parseInt(m) === monthNum);';
-        echo '  if (!monthAvailable) {';
-        echo '    monthSelect.value = "";';
-        echo '  }';
-        echo '}';
     } else {
-        // If no months data, show all months
-        echo 'allMonthOptions.forEach(option => {';
-        echo '  option.style.display = "";';
-        echo '  option.disabled = false;';
-        echo '});';
+        echo 'const monthsByYear = {};';
     }
     ?>
+
+    if (!selectedYear) {
+        allMonthOptions.forEach(option => { option.style.display = ''; option.disabled = false; });
+        return;
+    }
+
+    const availableMonths = monthsByYear[selectedYear] || [];
+
+    allMonthOptions.forEach(option => {
+        if (option.value === '') {
+            option.style.display = '';
+            option.disabled = false;
+        } else {
+            const monthNum = parseInt(option.value);
+            if (!availableMonths.includes(monthNum)) {
+                option.style.display = 'none';
+                option.disabled = true;
+            } else {
+                option.style.display = '';
+                option.disabled = false;
+            }
+        }
+    });
+
+    // Reset month if current month not available
+    const currentMonth = "<?php echo !empty($filters['current_month']) ? $filters['current_month'] : ''; ?>";
+    if (currentMonth && !availableMonths.includes(parseInt(currentMonth))) {
+        monthSelect.value = '';
+    }
+}
+
+// Download Excel
+function downloadExcelNow() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('download', 'excel');
+    window.location.href = url.toString();
 }
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', function() {
     const regionSelect = document.getElementById('region');
     const yearSelect = document.getElementById('year');
-    
+
     regionSelect.addEventListener('change', function() {
         updateDistricts(this.value);
     });
-    
+
     yearSelect.addEventListener('change', function() {
         updateAvailableMonths();
     });
-    
+
     // Initial calls
     updateDistricts(regionSelect.value);
     updateAvailableMonths();
 });
-
-// downloadin excell
-function downloadExcel() {
-    // Get current filter values
-    const filters = {
-        region: document.getElementById('region').value,
-        district: document.getElementById('district').value,
-        disease: document.getElementById('disease').value,
-        year: document.getElementById('year').value,
-        month: document.getElementById('month').value
-    };
-    
-    // Build query string
-    const queryParams = new URLSearchParams();
-    Object.keys(filters).forEach(key => {
-        if (filters[key]) {
-            queryParams.append(key, filters[key]);
-        }
-    });
-    
-    // Add download flag
-    queryParams.append('download', 'excel');
-    
-    // Check if we're on the right page
-    let baseUrl = window.location.pathname;
-    
-    // If we're on the dashboard page, redirect to health_facilities_submissions
-    if (baseUrl.includes('viewData') || baseUrl.includes('dashboard')) {
-        baseUrl = baseUrl.replace(/viewData|dashboard.*/, 'health_facilities_submissions');
-    }
-    
-    // Ensure baseUrl ends with correct controller method
-    if (!baseUrl.includes('health_facilities_submissions')) {
-        baseUrl = baseUrl.replace(/[^\/]*$/, 'health_facilities_submissions');
-    }
-    
-    // Trigger download
-    window.location.href = baseUrl + '?' + queryParams.toString();
-}
 </script>
+
 
 <style>
     .dashboard-container {
