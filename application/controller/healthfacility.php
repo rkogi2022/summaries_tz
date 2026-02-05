@@ -804,67 +804,74 @@ public function viewData()
         $this->load->view('health_facilities_submissions', $data);
     }
 
-    private function download_excel_report($filters)
-    {
-        // Get filtered data
-        $submissions = $this->model->get_submissions_with_filters($filters);
-        
-        if (empty($submissions)) {
-            $_SESSION['error'] = 'No data found for the selected filters.';
-            header('Location: ' . $_SERVER['HTTP_REFERER']);
-            exit;
-        }
-        
-        try {
-            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-            $sheet = $spreadsheet->getActiveSheet();
-            
-            // Set document properties
-            $spreadsheet->getProperties()
-                ->setCreator("Summaries Tz")
-                ->setTitle("Health Facilities Submissions Report")
-                ->setSubject("Program Data")
-                ->setDescription("Report generated from Summaries TZ system");
-            
-            // Set headers with grouping and column spans
-            $this->set_excel_headers($sheet);
-            
-            // Add data rows
-            $this->add_excel_data($sheet, $submissions);
-            
-            // Auto-size columns
-            $this->auto_size_columns($sheet);
-            
-            // Generate filename with timestamp
-            $filename = 'Health Facilities_Submissions_' . date('Y-m-d_H-i-s') . '.xlsx';
-            
-            // **Alternative: Save to temporary file first**
-            $temp_file = sys_get_temp_dir() . '/' . $filename;
-            $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-            $writer->save($temp_file);
-            
-            // **Clear all buffers**
-            if (ob_get_length()) ob_end_clean();
-            
-            // **Send file using readfile()**
-            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            header('Content-Disposition: attachment;filename="' . $filename . '"');
-            header('Content-Length: ' . filesize($temp_file));
-            header('Cache-Control: max-age=0');
-            header('Pragma: no-cache');
-            header('Expires: 0');
-            
-            readfile($temp_file);
-            
-            // Clean up temp file
-            unlink($temp_file);
-            exit;
-            
-        } catch (Exception $e) {
-            error_log("Excel generation error: " . $e->getMessage());
-            die("Error generating Excel file: " . htmlspecialchars($e->getMessage()));
-        }
+private function download_excel_report($filters)
+{
+    // Get filtered data
+    $submissions = $this->model->get_submissions_with_filters($filters);
+    
+    // Convert submissions from objects to arrays if needed
+    if (!empty($submissions) && is_object($submissions[0])) {
+        $submissions = array_map(function($item) {
+            return (array)$item;
+        }, $submissions);
     }
+    
+    if (empty($submissions)) {
+        $_SESSION['error'] = 'No data found for the selected filters.';
+        header('Location: ' . $_SERVER['HTTP_REFERER']);
+        exit;
+    }
+    
+    try {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        
+        // Set document properties
+        $spreadsheet->getProperties()
+            ->setCreator("Summaries Tz")
+            ->setTitle("Health Facilities Submissions Report")
+            ->setSubject("Program Data")
+            ->setDescription("Report generated from Summaries TZ system");
+        
+        // Set headers with grouping and column spans
+        $this->set_excel_headers($sheet);
+        
+        // Add data rows
+        $this->add_excel_data($sheet, $submissions);
+        
+        // Auto-size columns
+        $this->auto_size_columns($sheet);
+        
+        // Generate filename with timestamp
+        $filename = 'Health Facilities_Submissions_' . date('Y-m-d_H-i-s') . '.xlsx';
+        
+        // **Alternative: Save to temporary file first**
+        $temp_file = sys_get_temp_dir() . '/' . $filename;
+        $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+        $writer->save($temp_file);
+        
+        // **Clear all buffers**
+        if (ob_get_length()) ob_end_clean();
+        
+        // **Send file using readfile()**
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Content-Length: ' . filesize($temp_file));
+        header('Cache-Control: max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+        
+        readfile($temp_file);
+        
+        // Clean up temp file
+        unlink($temp_file);
+        exit;
+        
+    } catch (Exception $e) {
+        error_log("Excel generation error: " . $e->getMessage());
+        die("Error generating Excel file: " . htmlspecialchars($e->getMessage()));
+    }
+}
 
     private function set_excel_headers(&$sheet)
     {
