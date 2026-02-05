@@ -581,78 +581,122 @@ class healthfacility extends Controller
     }
 
     //all submissions summaries for all health facilities
-    public function viewData()
-    {
-        if (session_status() === PHP_SESSION_NONE) session_start();
-        
-        // Get user info from session
-        $userDistrict = $_SESSION['district'] ?? null;
-        $userRegion = $_SESSION['region'] ?? null;
-        
-        // Get ALL filter parameters from GET
-        $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
-        $regionFilter = $_GET['region'] ?? $userRegion ?? null;
-        $diseaseFilter = $_GET['disease'] ?? null;
-        $yearFilter = $_GET['year'] ?? null;
-        $monthFilter = $_GET['month'] ?? null;
-        
-        // Get data based on ALL filters (updated method needed)
-        $submissions = $this->model->getAllSubmissionsView(
-            $districtFilter, 
-            $regionFilter, 
-            $diseaseFilter,
-            $yearFilter,
-            $monthFilter
-        );
-        
-        // Get summary statistics
-        $summary = $this->model->getSubmissionsSummary($districtFilter);
-        
-        // Get provinces (regions)
-        $provinces = $this->model->province_list();
-        
-        // Get districts by province
-        $districtsByProvince = [];
-        foreach ($provinces as $province) {
-            $provinceName = $province['province'];
-            $districtsByProvince[$provinceName] = $this->model->districts_list($provinceName);
+public function viewData()
+{
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    
+    // Get user info from session
+    $userDistrict = $_SESSION['district'] ?? null;
+    $userRegion = $_SESSION['region'] ?? null;
+    
+    // Get ALL filter parameters from GET
+    $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
+    $regionFilter = $_GET['region'] ?? $userRegion ?? null;
+    $diseaseFilter = $_GET['disease'] ?? null;
+    $yearFilter = $_GET['year'] ?? null;
+    $monthFilter = $_GET['month'] ?? null;
+    
+    // Get data based on ALL filters
+    $submissions = $this->model->getAllSubmissionsView(
+        $districtFilter, 
+        $regionFilter, 
+        $diseaseFilter,
+        $yearFilter,
+        $monthFilter
+    );
+    
+    // Convert submissions from objects to arrays if needed
+    if (!empty($submissions) && is_object($submissions[0])) {
+        $submissions = array_map(function($item) {
+            return (array)$item;
+        }, $submissions);
+    }
+    
+    // Get summary statistics
+    $summary = $this->model->getSubmissionsSummary($districtFilter);
+    
+    // Get provinces (regions)
+    $provinces = $this->model->province_list();
+    // Convert provinces from objects to arrays if needed
+    if (!empty($provinces) && is_object($provinces[0])) {
+        $provinces = array_map(function($item) {
+            return (array)$item;
+        }, $provinces);
+    }
+    
+    // Get districts by province
+    $districtsByProvince = [];
+    foreach ($provinces as $province) {
+        $provinceName = $province['province'];
+        $districts = $this->model->districts_list($provinceName);
+        // Convert districts from objects to arrays if needed
+        if (!empty($districts) && is_object($districts[0])) {
+            $districts = array_map(function($item) {
+                return (array)$item;
+            }, $districts);
         }
-        
-        // Flatten districts for the district dropdown
-        $allDistricts = [];
-        foreach ($districtsByProvince as $provinceDistricts) {
-            foreach ($provinceDistricts as $district) {
-                $allDistricts[] = $district['district'];
+        $districtsByProvince[$provinceName] = $districts;
+    }
+    
+    // Flatten districts for the district dropdown
+    $allDistricts = [];
+    foreach ($districtsByProvince as $provinceDistricts) {
+        foreach ($provinceDistricts as $district) {
+            $allDistricts[] = $district['district'];
+        }
+    }
+    
+    // Get districts for selected province (for dropdown)
+    $districtsForSelectedProvince = [];
+    if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
+        $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
+    }
+    
+    // === ADD THIS: Get available months by year from data ===
+    $monthsByYear = [];
+    if (!empty($submissions)) {
+        foreach ($submissions as $sub) {
+            if (!empty($sub['submitted_by'])) {
+                $year = date('Y', strtotime($sub['submitted_by']));
+                $month = date('m', strtotime($sub['submitted_by']));
+                if (!isset($monthsByYear[$year])) {
+                    $monthsByYear[$year] = [];
+                }
+                if (!in_array($month, $monthsByYear[$year])) {
+                    $monthsByYear[$year][] = $month;
+                }
             }
         }
-        
-        // Get districts for selected province (for dropdown)
-        $districtsForSelectedProvince = [];
-        if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
-            $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
-        }
-        
-        // Prepare data for view
-        $data = [
-            'submissions' => $submissions,
-            'summary' => $summary,
-            'provinces' => $provinces,
-            'districtsByProvince' => $districtsByProvince,
-            'allDistricts' => $allDistricts,
-            'districtsForSelectedProvince' => $districtsForSelectedProvince,
-            'filters' => [
-                'current_district' => $districtFilter,
-                'current_region' => $regionFilter,
-                'current_disease' => $diseaseFilter,
-                'current_year' => $yearFilter,
-                'current_month' => $monthFilter
-            ]
-        ];
-        
-        // Load the view
-        require APP . 'view/dtw_treatment_forms/headers.php';
-        require APP . 'view/dtw_summaries/hf_summaries_dashboard.php';
     }
+    
+    // Sort months within each year
+    foreach ($monthsByYear as &$months) {
+        sort($months);
+    }
+    // ======================================================
+    
+    // Prepare data for view
+    $data = [
+        'submissions' => $submissions,
+        'summary' => $summary,
+        'provinces' => $provinces,
+        'districtsByProvince' => $districtsByProvince,
+        'allDistricts' => $allDistricts,
+        'districtsForSelectedProvince' => $districtsForSelectedProvince,
+        'monthsByYear' => $monthsByYear, // ← ADD THIS
+        'filters' => [
+            'current_district' => $districtFilter,
+            'current_region' => $regionFilter,
+            'current_disease' => $diseaseFilter,
+            'current_year' => $yearFilter,
+            'current_month' => $monthFilter
+        ]
+    ];
+    
+    // Load the view
+    require APP . 'view/dtw_treatment_forms/headers.php';
+    require APP . 'view/dtw_summaries/hf_summaries_dashboard.php';
+}
 
     //downloading excel data for health facility
     public function health_facilities_submissions()
