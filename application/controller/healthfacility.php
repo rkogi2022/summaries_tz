@@ -33,6 +33,7 @@ class healthfacility extends Controller
         echo json_encode($facilities);
     }
 
+    //vieing single submissions ie per facility
     public function submissions()
     {
         if ($this->model === null) {
@@ -574,14 +575,1088 @@ class healthfacility extends Controller
 
             
             // Pass data to the view
-            require APP . 'view/_templates/dtw_headers/dtw_edit_hf_list_header.php';
+             require APP . 'view/dtw_treatment_forms/headers.php';
             require APP . 'view/dtw_treatment_forms/edit_hfacility.php';
         }
     }
 
+    //all submissions summaries for all health facilities
+    public function viewData()
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        
+        // Get user info from session
+        $userDistrict = $_SESSION['district'] ?? null;
+        $userRegion = $_SESSION['region'] ?? null;
+        
+        // Get ALL filter parameters from GET
+        $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
+        $regionFilter = $_GET['region'] ?? $userRegion ?? null;
+        $diseaseFilter = $_GET['disease'] ?? null;
+        $yearFilter = $_GET['year'] ?? null;
+        $monthFilter = $_GET['month'] ?? null;
+        
+        // Get data based on ALL filters (updated method needed)
+        $submissions = $this->model->getAllSubmissionsView(
+            $districtFilter, 
+            $regionFilter, 
+            $diseaseFilter,
+            $yearFilter,
+            $monthFilter
+        );
+        
+        // Get summary statistics
+        $summary = $this->model->getSubmissionsSummary($districtFilter);
+        
+        // Get provinces (regions)
+        $provinces = $this->model->province_list();
+        
+        // Get districts by province
+        $districtsByProvince = [];
+        foreach ($provinces as $province) {
+            $provinceName = $province['province'];
+            $districtsByProvince[$provinceName] = $this->model->districts_list($provinceName);
+        }
+        
+        // Flatten districts for the district dropdown
+        $allDistricts = [];
+        foreach ($districtsByProvince as $provinceDistricts) {
+            foreach ($provinceDistricts as $district) {
+                $allDistricts[] = $district['district'];
+            }
+        }
+        
+        // Get districts for selected province (for dropdown)
+        $districtsForSelectedProvince = [];
+        if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
+            $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
+        }
+        
+        // Prepare data for view
+        $data = [
+            'submissions' => $submissions,
+            'summary' => $summary,
+            'provinces' => $provinces,
+            'districtsByProvince' => $districtsByProvince,
+            'allDistricts' => $allDistricts,
+            'districtsForSelectedProvince' => $districtsForSelectedProvince,
+            'filters' => [
+                'current_district' => $districtFilter,
+                'current_region' => $regionFilter,
+                'current_disease' => $diseaseFilter,
+                'current_year' => $yearFilter,
+                'current_month' => $monthFilter
+            ]
+        ];
+        
+        // Load the view
+        require APP . 'view/dtw_treatment_forms/headers.php';
+        require APP . 'view/dtw_summaries/hf_summaries_dashboard.php';
+    }
 
+    //downloading excel data for health facility
+    public function health_facilities_submissions()
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        
+        // Get user info from session
+        $userDistrict = $_SESSION['district'] ?? null;
+        $userRegion = $_SESSION['region'] ?? null;
+        
+        // Get ALL filter parameters from GET
+        $districtFilter = $_GET['district'] ?? $userDistrict ?? null;
+        $regionFilter = $_GET['region'] ?? $userRegion ?? null;
+        $diseaseFilter = $_GET['disease'] ?? null;
+        $yearFilter = $_GET['year'] ?? null;
+        $monthFilter = $_GET['month'] ?? null;
+        
+        // Check if download is requested
+        if (isset($_GET['download']) && $_GET['download'] == 'excel') {
+            $this->download_excel_report([
+                'region' => $regionFilter,
+                'district' => $districtFilter,
+                'disease' => $diseaseFilter,
+                'year' => $yearFilter,
+                'month' => $monthFilter
+            ]);
+            return;
+        }
+        
+        // Get data based on ALL filters
+        $submissions = $this->model->get_submissions_with_filters([
+            'region' => $regionFilter,
+            'district' => $districtFilter,
+            'disease' => $diseaseFilter,
+            'year' => $yearFilter,
+            'month' => $monthFilter
+        ]);
+        
+        // Get summary statistics
+        $summary = $this->model->getSubmissionsSummary($districtFilter);
+        
+        // Get provinces (regions)
+        $provinces = $this->model->province_list();
+        
+        // Get districts by province
+        $districtsByProvince = [];
+        foreach ($provinces as $province) {
+            $provinceName = $province['province'];
+            $districtsByProvince[$provinceName] = $this->model->districts_list($provinceName);
+        }
+        
+        // Flatten districts for the district dropdown
+        $allDistricts = [];
+        foreach ($districtsByProvince as $provinceDistricts) {
+            foreach ($provinceDistricts as $district) {
+                $allDistricts[] = $district['district'];
+            }
+        }
+        
+        // Get districts for selected province (for dropdown)
+        $districtsForSelectedProvince = [];
+        if (!empty($regionFilter) && isset($districtsByProvince[$regionFilter])) {
+            $districtsForSelectedProvince = $districtsByProvince[$regionFilter];
+        }
+        
+        // Get available months by year from data
+        $monthsByYear = [];
+        foreach ($submissions as $sub) {
+            if (!empty($sub['submitted_by'])) {
+                $year = date('Y', strtotime($sub['submitted_by']));
+                $month = date('m', strtotime($sub['submitted_by']));
+                if (!isset($monthsByYear[$year])) {
+                    $monthsByYear[$year] = [];
+                }
+                if (!in_array($month, $monthsByYear[$year])) {
+                    $monthsByYear[$year][] = $month;
+                }
+            }
+        }
+        
+        // Sort months within each year
+        foreach ($monthsByYear as &$months) {
+            sort($months);
+        }
+        
+        // Prepare data for view
+        $data = [
+            'submissions' => $submissions,
+            'summary' => $summary,
+            'provinces' => $provinces,
+            'districtsByProvince' => $districtsByProvince,
+            'allDistricts' => $allDistricts,
+            'districtsForSelectedProvince' => $districtsForSelectedProvince,
+            'monthsByYear' => $monthsByYear,
+            'filters' => [
+                'current_district' => $districtFilter,
+                'current_region' => $regionFilter,
+                'current_disease' => $diseaseFilter,
+                'current_year' => $yearFilter,
+                'current_month' => $monthFilter
+            ]
+        ];
+        
+        // Load the view
+        $this->load->view('health_facilities_submissions', $data);
+    }
 
+    private function download_excel_report($filters)
+    {
+        // Get filtered data
+        $submissions = $this->model->get_submissions_with_filters($filters);
+        
+        if (empty($submissions)) {
+            $_SESSION['error'] = 'No data found for the selected filters.';
+            header('Location: ' . $_SERVER['HTTP_REFERER']);
+            exit;
+        }
+        
+        try {
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            
+            // Set document properties
+            $spreadsheet->getProperties()
+                ->setCreator("Summaries Tz")
+                ->setTitle("Health Facilities Submissions Report")
+                ->setSubject("Program Data")
+                ->setDescription("Report generated from Summaries TZ system");
+            
+            // Set headers with grouping and column spans
+            $this->set_excel_headers($sheet);
+            
+            // Add data rows
+            $this->add_excel_data($sheet, $submissions);
+            
+            // Auto-size columns
+            $this->auto_size_columns($sheet);
+            
+            // Generate filename with timestamp
+            $filename = 'Health Facilities_Submissions_' . date('Y-m-d_H-i-s') . '.xlsx';
+            
+            // **Alternative: Save to temporary file first**
+            $temp_file = sys_get_temp_dir() . '/' . $filename;
+            $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+            $writer->save($temp_file);
+            
+            // **Clear all buffers**
+            if (ob_get_length()) ob_end_clean();
+            
+            // **Send file using readfile()**
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment;filename="' . $filename . '"');
+            header('Content-Length: ' . filesize($temp_file));
+            header('Cache-Control: max-age=0');
+            header('Pragma: no-cache');
+            header('Expires: 0');
+            
+            readfile($temp_file);
+            
+            // Clean up temp file
+            unlink($temp_file);
+            exit;
+            
+        } catch (Exception $e) {
+            error_log("Excel generation error: " . $e->getMessage());
+            die("Error generating Excel file: " . htmlspecialchars($e->getMessage()));
+        }
+    }
 
+    private function set_excel_headers(&$sheet)
+    {
+        // Clear all merges first
+        $sheet->setMergeCells([]);
+        
+        // ========== ROW 1: MAIN GROUP HEADERS ==========
+        
+        // Basic Info (4 columns)
+        $sheet->mergeCells('A1:D1')->setCellValue('A1', 'BASIC INFO');
+        
+        // STATISTICS (4 columns)
+        $sheet->mergeCells('E1:H1')->setCellValue('E1', 'STATISTICS');
+        
+        // ADVOCACY - People Reached (15 columns: 5 categories × 3 genders)
+        $sheet->mergeCells('I1:W1')->setCellValue('I1', 'ADVOCACY - People Reached');
+        
+        // ADVOCACY - Meetings (15 columns: 5 categories × 3 genders)
+        $sheet->mergeCells('X1:AL1')->setCellValue('X1', 'ADVOCACY - Meetings');
+        
+        // TRAININGS (18 columns: 6 categories × 3 genders)
+        $sheet->mergeCells('AM1:BD1')->setCellValue('AM1', 'TRAININGS');
+        
+        // POPULATION (15 columns: 5 categories × 3 genders)
+        $sheet->mergeCells('BE1:BS1')->setCellValue('BE1', 'POPULATION');
+        
+        // COVERAGE (36 columns: 3 drugs × 12 columns each) - FIXED: ends at DC
+        $sheet->mergeCells('BT1:DC1')->setCellValue('BT1', 'COVERAGE');
+        
+        // MEDICINES (15 columns: 3 drugs × 5 metrics each) - FIXED: starts at DD
+        $sheet->mergeCells('DD1:DR1')->setCellValue('DD1', 'MEDICINES');
+        
+        // ========== ROW 2: DRUG/SUBGROUP HEADERS ==========
+        
+        // Basic Info & STATISTICS
+        for ($col = 'A'; $col <= 'H'; $col++) {
+            $sheet->setCellValue($col . '2', '');
+        }
+        
+        // ADVOCACY - People Reached categories
+        $col = 'I';
+        $categories = ['Village Leaders', 'Ward Leaders', 'Councilors', 'Citizens', 'Total'];
+        foreach ($categories as $category) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 2) . '2')->setCellValue($col . '2', $category);
+            $col = $this->nextCol($col, 3);
+        }
+        
+        // ADVOCACY - Meetings categories
+        $categories = ['Village Leaders', 'Ward Leaders', 'Councilors', 'Citizens', 'Total'];
+        foreach ($categories as $category) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 2) . '2')->setCellValue($col . '2', $category);
+            $col = $this->nextCol($col, 3);
+        }
+        
+        // TRAININGS categories
+        $categories = ['New HW', 'Retained HW', 'New Teachers', 'Retained Teachers', 'New DD', 'Retained DD'];
+        foreach ($categories as $category) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 2) . '2')->setCellValue($col . '2', $category);
+            $col = $this->nextCol($col, 3);
+        }
+        
+        // POPULATION categories
+        $categories = ['Total Pop', 'Children <5', 'Enrolled SAC', 'Non-Enrolled SAC', 'Total SAC'];
+        foreach ($categories as $category) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 2) . '2')->setCellValue($col . '2', $category);
+            $col = $this->nextCol($col, 3);
+        }
+        
+        // COVERAGE - Drug headers (12 columns each: # Treated, % Coverage, # SAE, % With SAE, # Inked, % Inked)
+        $drugs = ['IVM', 'ALB', 'PZQ'];
+        foreach ($drugs as $drug) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 11) . '2')->setCellValue($col . '2', $drug);
+            $col = $this->nextCol($col, 12);
+        }
+        
+        // MEDICINES - Drug headers (each drug gets 5 columns: 5 metrics × 1 column each) - FIXED
+        $drugs = ['IVM', 'PZQ', 'ALB'];
+        $col = 'DD'; // Start at DD (after COVERAGE ends at DC)
+        foreach ($drugs as $drug) {
+            $sheet->mergeCells($col . '2:' . $this->nextCol($col, 4) . '2')->setCellValue($col . '2', $drug); // 5 columns: 0-4
+            $col = $this->nextCol($col, 5);
+        }
+        
+        // ========== ROW 3: METRIC HEADERS ==========
+        
+        // Basic Info
+        $sheet->setCellValue('A3', 'Health Facility');
+        $sheet->setCellValue('B3', 'Ward');
+        $sheet->setCellValue('C3', 'Disease');
+        $sheet->setCellValue('D3', 'MDA Dates');
+        
+        // STATISTICS
+        $sheet->setCellValue('E3', '# Villages');
+        $sheet->setCellValue('F3', '# Hamlets');
+        $sheet->setCellValue('G3', '# Households');
+        $sheet->setCellValue('H3', '# Pri Schools');
+        
+        // COVERAGE - Metric headers
+        $col = 'BT';
+        $drugs = ['IVM', 'ALB', 'PZQ'];
+        
+        foreach ($drugs as $drug) {
+            // # Treated - 3 columns (Male/Female/Total)
+            $sheet->mergeCells($col . '3:' . $this->nextCol($col, 2) . '3')->setCellValue($col . '3', '# Treated');
+            $col = $this->nextCol($col, 3);
+            
+            // % Coverage - SINGLE column
+            $sheet->setCellValue($col . '3', '% Coverage');
+            $col = $this->nextCol($col, 1);
+            
+            // # SAE - 3 columns (Male/Female/Total)
+            $sheet->mergeCells($col . '3:' . $this->nextCol($col, 2) . '3')->setCellValue($col . '3', '# SAE');
+            $col = $this->nextCol($col, 3);
+            
+            // % With SAE - SINGLE column
+            $sheet->setCellValue($col . '3', '% With SAE');
+            $col = $this->nextCol($col, 1);
+            
+            // # Inked - 3 columns (Male/Female/Total)
+            $sheet->mergeCells($col . '3:' . $this->nextCol($col, 2) . '3')->setCellValue($col . '3', '# Inked');
+            $col = $this->nextCol($col, 3);
+            
+            // % Inked - SINGLE column
+            $sheet->setCellValue($col . '3', '% Inked');
+            $col = $this->nextCol($col, 1);
+        }
+        
+        // MEDICINES - Metric headers (5 metrics for each drug, 1 column each) - FIXED
+        $metrics = ['Opening', 'Received', 'Total', 'Used', 'Damaged/Lost'];
+        $drugs = ['IVM', 'PZQ', 'ALB'];
+        $col = 'DD'; // Start at DD
+        
+        foreach ($drugs as $drug) {
+            foreach ($metrics as $metric) {
+                $sheet->setCellValue($col . '3', $metric); // SINGLE column, no merge
+                $col = $this->nextCol($col, 1);
+            }
+        }
+        
+        // ========== ROW 4: GENDER/UNIT HEADERS ==========
+        
+        // Set gender headers for all sections that need 3 columns (Male/Female/Total)
+        $this->setGenderHeadersRow($sheet, 'I', 5);  // ADVOCACY - People Reached (5 categories)
+        $this->setGenderHeadersRow($sheet, 'X', 5);  // ADVOCACY - Meetings (5 categories)
+        $this->setGenderHeadersRow($sheet, 'AM', 6); // TRAININGS (6 categories)
+        $this->setGenderHeadersRow($sheet, 'BE', 5); // POPULATION (5 categories)
+        
+        // COVERAGE - Gender headers for count metrics, "%" for percentage columns
+        $col = 'BT';
+        for ($drug = 0; $drug < 3; $drug++) { // 3 drugs
+            // # Treated - 3 gender columns
+            $sheet->setCellValue($col . '4', 'Male');
+            $sheet->setCellValue($this->nextCol($col, 1) . '4', 'Female');
+            $sheet->setCellValue($this->nextCol($col, 2) . '4', 'Total');
+            $col = $this->nextCol($col, 3);
+            
+            // % Coverage - SINGLE column
+            $sheet->setCellValue($col . '4', '%');
+            $col = $this->nextCol($col, 1);
+            
+            // # SAE - 3 gender columns
+            $sheet->setCellValue($col . '4', 'Male');
+            $sheet->setCellValue($this->nextCol($col, 1) . '4', 'Female');
+            $sheet->setCellValue($this->nextCol($col, 2) . '4', 'Total');
+            $col = $this->nextCol($col, 3);
+            
+            // % With SAE - SINGLE column
+            $sheet->setCellValue($col . '4', '%');
+            $col = $this->nextCol($col, 1);
+            
+            // # Inked - 3 gender columns
+            $sheet->setCellValue($col . '4', 'Male');
+            $sheet->setCellValue($this->nextCol($col, 1) . '4', 'Female');
+            $sheet->setCellValue($this->nextCol($col, 2) . '4', 'Total');
+            $col = $this->nextCol($col, 3);
+            
+            // % Inked - SINGLE column
+            $sheet->setCellValue($col . '4', '%');
+            $col = $this->nextCol($col, 1);
+        }
+        
+        // MEDICINES - Unit headers (Tablets for all metrics) - FIXED: 15 columns
+        $col = 'DD'; // Start at DD
+        for ($i = 0; $i < 15; $i++) { // 5 metrics × 3 drugs = 15 columns
+            $sheet->setCellValue($col . '4', 'Tablets');
+            $col = $this->nextCol($col, 1);
+        }
+        
+        // Apply styles
+        $this->apply_excel_styles($sheet);
+    }
+
+    private function setGenderHeadersRow(&$sheet, $startCol, $categories)
+    {
+        $col = $startCol;
+        for ($i = 0; $i < $categories; $i++) {
+            $sheet->setCellValue($col . '4', 'Male');
+            $sheet->setCellValue($this->nextCol($col, 1) . '4', 'Female');
+            $sheet->setCellValue($this->nextCol($col, 2) . '4', 'Total');
+            $col = $this->nextCol($col, 3);
+        }
+    }
+
+    // Helper function to get next column
+    // Helper function to get next column - USING PHPSPREADSHEET
+    private function nextCol($col, $steps = 1)
+    {
+        $colIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($col);
+        $newColIndex = $colIndex + $steps;
+        return \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($newColIndex);
+    }
+
+    private function add_excel_data(&$sheet, $submissions)
+    {
+        $row = 5; // Start from row 5 (after 4 header rows)
+        
+        foreach ($submissions as $index => $sub) {
+            // Basic Info
+            $sheet->setCellValue('A' . $row, $sub['hfacility_name'] ?? 'N/A');
+            $sheet->setCellValue('B' . $row, $sub['ward'] ?? 'N/A');
+            $sheet->setCellValue('C' . $row, $sub['disease'] ?? 'N/A');
+            
+            // MDA Dates
+            $mda_date = '';
+            if (!empty($sub['mda_start_date'])) {
+                $mda_date = date('d/m/Y', strtotime($sub['mda_start_date']));
+                if (!empty($sub['mda_end_date'])) {
+                    $mda_date .= ' to ' . date('d/m/Y', strtotime($sub['mda_end_date']));
+                }
+            }
+            $sheet->setCellValue('D' . $row, $mda_date);
+            
+            // STATISTICS (single values)
+            $sheet->setCellValue('E' . $row, $sub['statistics_number_of_villages'] ?? 0);
+            $sheet->setCellValue('F' . $row, $sub['statistics_number_of_hamlets'] ?? 0);
+            $sheet->setCellValue('G' . $row, $sub['statistics_number_of_households'] ?? 0);
+            $sheet->setCellValue('H' . $row, $sub['statistics_number_of_primary_schools'] ?? 0);
+            
+            // ADVOCACY - People Reached
+            $this->addThreeColumnData($sheet, $row, 'I', [
+                'male' => $sub['advocacy_villages_male'] ?? 0,
+                'female' => $sub['advocacy_villages_fem'] ?? 0,
+                'total' => $sub['advocacy_villages_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'L', [
+                'male' => $sub['advocacy_ward_male'] ?? 0,
+                'female' => $sub['advocacy_ward_fem'] ?? 0,
+                'total' => $sub['advocacy_ward_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'O', [
+                'male' => $sub['advocacy_councilors_male'] ?? 0,
+                'female' => $sub['advocacy_councilors_fem'] ?? 0,
+                'total' => $sub['advocacy_councilors_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'R', [
+                'male' => $sub['advocacy_citizens_male'] ?? 0,
+                'female' => $sub['advocacy_citizens_fem'] ?? 0,
+                'total' => $sub['advocacy_citizens_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'U', [
+                'male' => $sub['advocacy_total_male'] ?? 0,
+                'female' => $sub['advocacy_total_fem'] ?? 0,
+                'total' => $sub['advocacy_total_total'] ?? 0
+            ]);
+            
+            // ADVOCACY - Meetings (same value for all 3 columns)
+            $this->addThreeColumnData($sheet, $row, 'X', [
+                'male' => $sub['advocacy_meetings_villages'] ?? 0,
+                'female' => $sub['advocacy_meetings_villages'] ?? 0,
+                'total' => $sub['advocacy_meetings_villages'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AA', [
+                'male' => $sub['advocacy_meetings_ward'] ?? 0,
+                'female' => $sub['advocacy_meetings_ward'] ?? 0,
+                'total' => $sub['advocacy_meetings_ward'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AD', [
+                'male' => $sub['advocacy_meetings_councilors'] ?? 0,
+                'female' => $sub['advocacy_meetings_councilors'] ?? 0,
+                'total' => $sub['advocacy_meetings_councilors'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AG', [
+                'male' => $sub['advocacy_meetings_citizens'] ?? 0,
+                'female' => $sub['advocacy_meetings_citizens'] ?? 0,
+                'total' => $sub['advocacy_meetings_citizens'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AJ', [
+                'male' => $sub['advocacy_meetings_total'] ?? 0,
+                'female' => $sub['advocacy_meetings_total'] ?? 0,
+                'total' => $sub['advocacy_meetings_total'] ?? 0
+            ]);
+            
+            // TRAININGS
+            $this->addThreeColumnData($sheet, $row, 'AM', [
+                'male' => $sub['trainings_frontline_hw_new_male'] ?? 0,
+                'female' => $sub['trainings_frontline_hw_new_fem'] ?? 0,
+                'total' => $sub['trainings_frontline_hw_new_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AP', [
+                'male' => $sub['trainings_frontline_hw_retrained_male'] ?? 0,
+                'female' => $sub['trainings_frontline_hw_retrained_fem'] ?? 0,
+                'total' => $sub['trainings_frontline_hw_retrained_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AS', [
+                'male' => $sub['trainings_teachers_new_male'] ?? 0,
+                'female' => $sub['trainings_teachers_new_fem'] ?? 0,
+                'total' => $sub['trainings_teachers_new_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AV', [
+                'male' => $sub['trainings_teachers_retrained_male'] ?? 0,
+                'female' => $sub['trainings_teachers_retrained_fem'] ?? 0,
+                'total' => $sub['trainings_teachers_retrained_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'AY', [
+                'male' => $sub['trainings_drug_distributors_new_male'] ?? 0,
+                'female' => $sub['trainings_drug_distributors_new_fem'] ?? 0,
+                'total' => $sub['trainings_drug_distributors_new_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'BB', [
+                'male' => $sub['trainings_drug_distributors_retrained_male'] ?? 0,
+                'female' => $sub['trainings_drug_distributors_retrained_fem'] ?? 0,
+                'total' => $sub['trainings_drug_distributors_retrained_total'] ?? 0
+            ]);
+            
+            // POPULATION
+            $this->addThreeColumnData($sheet, $row, 'BE', [
+                'male' => $sub['population_total_male'] ?? 0,
+                'female' => $sub['population_total_fem'] ?? 0,
+                'total' => $sub['population_total_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'BH', [
+                'male' => $sub['population_children_0_5_male'] ?? 0,
+                'female' => $sub['population_children_0_5_fem'] ?? 0,
+                'total' => $sub['population_children_0_5_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'BK', [
+                'male' => $sub['population_enrolled_children_male'] ?? 0,
+                'female' => $sub['population_enrolled_children_fem'] ?? 0,
+                'total' => $sub['population_enrolled_children_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'BN', [
+                'male' => $sub['population_non_enrolled_children_male'] ?? 0,
+                'female' => $sub['population_non_enrolled_children_fem'] ?? 0,
+                'total' => $sub['population_non_enrolled_children_total'] ?? 0
+            ]);
+            
+            $this->addThreeColumnData($sheet, $row, 'BQ', [
+                'male' => $sub['population_school_age_male'] ?? 0,
+                'female' => $sub['population_school_age_fem'] ?? 0,
+                'total' => $sub['population_school_age_total'] ?? 0
+            ]);
+            
+            // Calculate totals for coverage percentages
+            $total_pop = isset($sub['population_total_total']) ? (int)$sub['population_total_total'] : 1;
+            $total_sac = isset($sub['population_school_age_total']) ? (int)$sub['population_school_age_total'] : 1;
+            
+            // COVERAGE data - percentages as single columns
+            $this->add_coverage_data($sheet, $row, $sub, $total_pop, $total_sac);
+            
+            // MEDICINES data
+            $this->add_medicines_data($sheet, $row, $sub);
+            
+            $row++;
+        }
+    }
+
+    private function addThreeColumnData(&$sheet, $row, $col, $data)
+    {
+        $sheet->setCellValue($col . $row, $data['male']);
+        $sheet->setCellValue($this->nextCol($col, 1) . $row, $data['female']);
+        $sheet->setCellValue($this->nextCol($col, 2) . $row, $data['total']);
+    }
+
+    private function add_coverage_data(&$sheet, $row, $sub, $total_pop, $total_sac)
+    {
+        // Calculate percentages (as percentages, e.g., 85.5)
+        $ivm_treated = isset($sub['coverage_ivm_total']) ? (int)$sub['coverage_ivm_total'] : 0;
+        $ivm_sae_total = isset($sub['coverage_sae_ivm_total']) ? (int)$sub['coverage_sae_ivm_total'] : 0;
+        $ivm_inked_total = isset($sub['coverage_inked_ivm_total']) ? (int)$sub['coverage_inked_ivm_total'] : 0;
+        $ivm_coverage = $total_pop > 0 ? ($ivm_treated / $total_pop) * 100 : 0;
+        $ivm_sae_percentage = $ivm_treated > 0 ? ($ivm_sae_total / $ivm_treated) * 100 : 0;
+        $ivm_inked_percentage = $ivm_treated > 0 ? ($ivm_inked_total / $ivm_treated) * 100 : 0;
+        
+        $alb_treated = isset($sub['coverage_alb_total']) ? (int)$sub['coverage_alb_total'] : 0;
+        $alb_sae_total = isset($sub['coverage_sae_alb_total']) ? (int)$sub['coverage_sae_alb_total'] : 0;
+        $alb_inked_total = isset($sub['coverage_inked_alb_total']) ? (int)$sub['coverage_inked_alb_total'] : 0;
+        $alb_coverage = $total_pop > 0 ? ($alb_treated / $total_pop) * 100 : 0;
+        $alb_sae_percentage = $alb_treated > 0 ? ($alb_sae_total / $alb_treated) * 100 : 0;
+        $alb_inked_percentage = $alb_treated > 0 ? ($alb_inked_total / $alb_treated) * 100 : 0;
+        
+        $pzq_treated = isset($sub['coverage_pzq_total']) ? (int)$sub['coverage_pzq_total'] : 0;
+        $pzq_sae_total = isset($sub['coverage_sae_pzq_total']) ? (int)$sub['coverage_sae_pzq_total'] : 0;
+        $pzq_inked_total = isset($sub['coverage_inked_pzq_total']) ? (int)$sub['coverage_inked_pzq_total'] : 0;
+        $pzq_coverage = $total_sac > 0 ? ($pzq_treated / $total_sac) * 100 : 0;
+        $pzq_sae_percentage = $pzq_treated > 0 ? ($pzq_sae_total / $pzq_treated) * 100 : 0;
+        $pzq_inked_percentage = $pzq_treated > 0 ? ($pzq_inked_total / $pzq_treated) * 100 : 0;
+        
+        // IVM Section (12 columns)
+        $col = 'BT';
+        
+        // # Treated - 3 columns
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_ivm_male'] ?? 0,
+            'female' => $sub['coverage_ivm_fem'] ?? 0,
+            'total' => $ivm_treated
+        ]);
+        
+        // % Coverage - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $ivm_coverage);
+        
+        // # SAE - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_sae_ivm_male'] ?? 0,
+            'female' => $sub['coverage_sae_ivm_fem'] ?? 0,
+            'total' => $ivm_sae_total
+        ]);
+        
+        // % With SAE - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $ivm_sae_percentage);
+        
+        // # Inked - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_inked_ivm_male'] ?? 0,
+            'female' => $sub['coverage_inked_ivm_fem'] ?? 0,
+            'total' => $ivm_inked_total
+        ]);
+        
+        // % Inked - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $ivm_inked_percentage);
+        
+        // ALB Section (12 columns)
+        $col = $this->nextCol($col, 1);
+        
+        // # Treated - 3 columns
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_alb_male'] ?? 0,
+            'female' => $sub['coverage_alb_fem'] ?? 0,
+            'total' => $alb_treated
+        ]);
+        
+        // % Coverage - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $alb_coverage);
+        
+        // # SAE - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_sae_alb_male'] ?? 0,
+            'female' => $sub['coverage_sae_alb_fem'] ?? 0,
+            'total' => $alb_sae_total
+        ]);
+        
+        // % With SAE - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $alb_sae_percentage);
+        
+        // # Inked - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_inked_alb_male'] ?? 0,
+            'female' => $sub['coverage_inked_alb_fem'] ?? 0,
+            'total' => $alb_inked_total
+        ]);
+        
+        // % Inked - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $alb_inked_percentage);
+        
+        // PZQ Section (12 columns)
+        $col = $this->nextCol($col, 1);
+        
+        // # Treated - 3 columns
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_pzq_male'] ?? 0,
+            'female' => $sub['coverage_pzq_fem'] ?? 0,
+            'total' => $pzq_treated
+        ]);
+        
+        // % Coverage - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $pzq_coverage);
+        
+        // # SAE - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_sae_pzq_male'] ?? 0,
+            'female' => $sub['coverage_sae_pzq_fem'] ?? 0,
+            'total' => $pzq_sae_total
+        ]);
+        
+        // % With SAE - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $pzq_sae_percentage);
+        
+        // # Inked - 3 columns
+        $col = $this->nextCol($col, 1);
+        $this->addThreeColumnData($sheet, $row, $col, [
+            'male' => $sub['coverage_inked_pzq_male'] ?? 0,
+            'female' => $sub['coverage_inked_pzq_fem'] ?? 0,
+            'total' => $pzq_inked_total
+        ]);
+        
+        // % Inked - SINGLE column (as percentage)
+        $col = $this->nextCol($col, 3);
+        $sheet->setCellValue($col . $row, $pzq_inked_percentage);
+    }
+
+    private function add_medicines_data(&$sheet, $row, $sub)
+    {
+        // MEDICINES data starts at DD (after COVERAGE ends at DC)
+        $col = 'DD';
+        
+        // Debug: Uncomment this to see what fields are available
+        /*
+        error_log("=== DEBUG: Available medicine fields ===");
+        foreach ($sub as $key => $value) {
+            if (strpos($key, 'medicines') !== false || 
+                strpos($key, 'ivm') !== false || 
+                strpos($key, 'pzq') !== false || 
+                strpos($key, 'alb') !== false) {
+                error_log("$key => $value");
+            }
+        }
+        */
+        
+        // IVM - Get values from database (adjust field names as needed)
+        $ivm_opening = $sub['medicines_ivm_opening'] ?? 
+                    $sub['ivm_opening'] ?? 
+                    $sub['medicines_opening_ivm'] ?? 
+                    0;
+        
+        $ivm_received = $sub['medicines_ivm_received'] ?? 
+                        $sub['ivm_received'] ?? 
+                        $sub['medicines_received_ivm'] ?? 
+                        0;
+        
+        $ivm_used = $sub['medicines_ivm_used'] ?? 
+                    $sub['ivm_used'] ?? 
+                    $sub['medicines_used_ivm'] ?? 
+                    0;
+        
+        $ivm_damaged = $sub['medicines_ivm_damaged'] ?? 
+                    $sub['ivm_damaged'] ?? 
+                    $sub['medicines_damaged_ivm'] ?? 
+                    0;
+        
+        $ivm_total = $ivm_opening + $ivm_received;
+        
+        // PZQ
+        $pzq_opening = $sub['medicines_pzq_opening'] ?? 
+                    $sub['pzq_opening'] ?? 
+                    $sub['medicines_opening_pzq'] ?? 
+                    0;
+        
+        $pzq_received = $sub['medicines_pzq_received'] ?? 
+                        $sub['pzq_received'] ?? 
+                        $sub['medicines_received_pzq'] ?? 
+                        0;
+        
+        $pzq_used = $sub['medicines_pzq_used'] ?? 
+                    $sub['pzq_used'] ?? 
+                    $sub['medicines_used_pzq'] ?? 
+                    0;
+        
+        $pzq_damaged = $sub['medicines_pzq_damaged'] ?? 
+                    $sub['pzq_damaged'] ?? 
+                    $sub['medicines_damaged_pzq'] ?? 
+                    0;
+        
+        $pzq_total = $pzq_opening + $pzq_received;
+        
+        // ALB
+        $alb_opening = $sub['medicines_alb_opening'] ?? 
+                    $sub['alb_opening'] ?? 
+                    $sub['medicines_opening_alb'] ?? 
+                    0;
+        
+        $alb_received = $sub['medicines_alb_received'] ?? 
+                        $sub['alb_received'] ?? 
+                        $sub['medicines_received_alb'] ?? 
+                        0;
+        
+        $alb_used = $sub['medicines_alb_used'] ?? 
+                    $sub['alb_used'] ?? 
+                    $sub['medicines_used_alb'] ?? 
+                    0;
+        
+        $alb_damaged = $sub['medicines_alb_damaged'] ?? 
+                    $sub['alb_damaged'] ?? 
+                    $sub['medicines_damaged_alb'] ?? 
+                    0;
+        
+        $alb_total = $alb_opening + $alb_received;
+        
+        // IVM - 5 columns (DD, DE, DF, DG, DH)
+        $sheet->setCellValue($col . $row, $ivm_opening);        // DD
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $ivm_received);       // DE
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $ivm_total);          // DF
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $ivm_used);           // DG
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $ivm_damaged);        // DH
+        $col = $this->nextCol($col, 1);
+        
+        // PZQ - 5 columns (DI, DJ, DK, DL, DM)
+        $sheet->setCellValue($col . $row, $pzq_opening);        // DI
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $pzq_received);       // DJ
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $pzq_total);          // DK
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $pzq_used);           // DL
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $pzq_damaged);        // DM
+        $col = $this->nextCol($col, 1);
+        
+        // ALB - 5 columns (DN, DO, DP, DQ, DR)
+        $sheet->setCellValue($col . $row, $alb_opening);        // DN
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $alb_received);       // DO
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $alb_total);          // DP
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $alb_used);           // DQ
+        $col = $this->nextCol($col, 1);
+        $sheet->setCellValue($col . $row, $alb_damaged);        // DR
+    }
+    private function apply_excel_styles(&$sheet)
+    {
+        // Clear all existing styles first
+        $highestColumn = $sheet->getHighestColumn();
+        $highestRow = $sheet->getHighestRow();
+        
+        $defaultStyle = [
+            'font' => [
+                'name' => 'Arial',
+                'size' => 10,
+                'color' => ['rgb' => '000000']
+            ]
+        ];
+        
+        $sheet->getStyle('A1:' . $highestColumn . $highestRow)->applyFromArray($defaultStyle);
+        
+        // Style for main group headers (Row 1)
+        $groupStyle = [
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => 'FFFFFF'],
+                'size' => 12
+            ],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '4472C4']
+            ],
+            'alignment' => [
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                'wrapText' => true
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => '000000']
+                ]
+            ]
+        ];
+        
+        // Apply to all main headers - UPDATED MEDICINES RANGE
+        $sheet->getStyle('A1:D1')->applyFromArray($groupStyle);
+        $sheet->getStyle('E1:H1')->applyFromArray($groupStyle);
+        $sheet->getStyle('I1:W1')->applyFromArray($groupStyle);
+        $sheet->getStyle('X1:AL1')->applyFromArray($groupStyle);
+        $sheet->getStyle('AM1:BD1')->applyFromArray($groupStyle);
+        $sheet->getStyle('BE1:BS1')->applyFromArray($groupStyle);
+        $sheet->getStyle('BT1:DC1')->applyFromArray($groupStyle); // UPDATED: BT to DC (was BT to DP)
+        $sheet->getStyle('DD1:DR1')->applyFromArray($groupStyle); // UPDATED: DD to DR (was DQ to ET)
+        
+        // Row 2 styles (sub-group headers)
+        $subGroupStyle = [
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => '000000'],
+                'size' => 11
+            ],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'E2E8F0']
+            ],
+            'alignment' => [
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                'wrapText' => true
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => '000000']
+                ]
+            ]
+        ];
+        
+        // Apply to row 2 drug headers
+        // COVERAGE drugs (12 columns each) - UPDATED RANGES
+        $sheet->getStyle('BT2:CE2')->applyFromArray($subGroupStyle); // IVM: BT to CE (12 columns)
+        $sheet->getStyle('CF2:CQ2')->applyFromArray($subGroupStyle); // ALB: CF to CQ (12 columns)
+        $sheet->getStyle('CR2:DC2')->applyFromArray($subGroupStyle); // PZQ: CR to DC (12 columns)
+        
+        // MEDICINES drugs (5 columns each) - UPDATED RANGES
+        $sheet->getStyle('DD2:DH2')->applyFromArray($subGroupStyle); // IVM: DD to DH (5 columns)
+        $sheet->getStyle('DI2:DM2')->applyFromArray($subGroupStyle); // PZQ: DI to DM (5 columns)
+        $sheet->getStyle('DN2:DR2')->applyFromArray($subGroupStyle); // ALB: DN to DR (5 columns)
+        
+        // Row 3-4 styles
+        $categoryStyle = [
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => '000000'],
+                'size' => 10
+            ],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'F1F5F9']
+            ],
+            'alignment' => [
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                'wrapText' => true
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => '000000']
+                ]
+            ]
+        ];
+        
+        // Apply to rows 3-4
+        for ($row = 3; $row <= 4; $row++) {
+            for ($col = 'A'; $col <= $highestColumn; $col++) {
+                $sheet->getStyle($col . $row)->applyFromArray($categoryStyle);
+            }
+        }
+        
+        // Add borders to all cells
+        $borderStyle = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => 'CBD5E1']
+                ]
+            ]
+        ];
+        
+        $sheet->getStyle('A1:' . $highestColumn . $highestRow)->applyFromArray($borderStyle);
+        
+        // Center align all cells
+        $sheet->getStyle('A1:' . $highestColumn . $highestRow)
+            ->getAlignment()
+            ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER)
+            ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        
+        // Format numeric cells
+        $sheet->getStyle('E5:' . $highestColumn . $highestRow)
+            ->getNumberFormat()
+            ->setFormatCode('#,##0');
+        
+        // Format percentage cells as numbers with 1 decimal (e.g., 85.5)
+        // UPDATED: These columns need to be recalculated based on new structure
+        $percentageColumns = [];
+        
+        // For IVM: % Coverage is at column BU, % With SAE at BX, % Inked at CA
+        // For ALB: % Coverage is at CF, % With SAE at CI, % Inked at CL  
+        // For PZQ: % Coverage is at CR, % With SAE at CU, % Inked at CX
+        
+        $percentageColumns = ['BU', 'BX', 'CA', 'CF', 'CI', 'CL', 'CR', 'CU', 'CX'];
+        
+        foreach ($percentageColumns as $col) {
+            $sheet->getStyle($col . '5:' . $col . $highestRow)
+                ->getNumberFormat()
+                ->setFormatCode('0.0');
+        }
+        
+        // Freeze header rows
+        $sheet->freezePane('A5');
+        
+        // Set column widths
+        $sheet->getColumnDimension('A')->setWidth(20);
+        $sheet->getColumnDimension('B')->setWidth(15);
+        $sheet->getColumnDimension('C')->setWidth(15);
+        $sheet->getColumnDimension('D')->setWidth(20);
+        
+        // Set width for all other columns
+        foreach (range('E', $highestColumn) as $col) {
+            $sheet->getColumnDimension($col)->setWidth(10);
+        }
+        
+        // Set row heights
+        $sheet->getRowDimension(1)->setRowHeight(30);
+        $sheet->getRowDimension(2)->setRowHeight(25);
+        $sheet->getRowDimension(3)->setRowHeight(20);
+        $sheet->getRowDimension(4)->setRowHeight(20);
+        
+        // Auto size columns for basic info
+        $sheet->getColumnDimension('A')->setAutoSize(true);
+        $sheet->getColumnDimension('D')->setAutoSize(true);
+    }
+
+    private function auto_size_columns(&$sheet)
+    {
+        foreach (range('A', $sheet->getHighestColumn()) as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+    }
 }
 ?>
 

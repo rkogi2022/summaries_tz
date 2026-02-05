@@ -120,7 +120,8 @@
       <a href="javascript:void(0);" class="nav-option dropdown-toggle">SUBMISSIONS <i class="fas fa-caret-down"></i></a>
       <div class="dropdown-content">
         <!-- <a href="<?php echo URL; ?>district/submissions">DISTRICT</a> -->
-        <a href="<?php echo URL; ?>healthfacility/submissions">HEALTH FACILITY</a>
+        <!-- <a href="<?php echo URL; ?>healthfacility/submissions">HEALTH FACILITY(Single)</a> -->
+        <a href="<?php echo URL; ?>healthfacility/viewData">HEALTH FACILITY</a>
       </div>
     </div>
   </div>

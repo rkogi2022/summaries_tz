@@ -94,16 +94,16 @@ class Model
       /** ---------------- Geographies Listing-------------------- **/
     public function province_list() 
     {
-    $sql = "SELECT DISTINCT(province) 
-            FROM microplan_2025 
-            WHERE province IS NOT NULL 
-            ORDER BY province ASC";
-    
-    $query = $this->db->prepare($sql);
-    $query->execute();
-    
-    return $query->fetchAll(PDO::FETCH_ASSOC);
-   }
+        $sql = "SELECT DISTINCT(province) 
+                FROM microplan_2025 
+                WHERE province IS NOT NULL 
+                ORDER BY province ASC";
+        
+        $query = $this->db->prepare($sql);
+        $query->execute();
+        
+        return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
 
 
     public function districts_list($province) 
@@ -1377,6 +1377,224 @@ class Model
         return $stmt;
     }
 
+    //getting all health facilities submissions
 
+        /**
+     * Get all health facility submissions from the view
+     * 
+     * @param string|null $district Filter by district (optional)
+     * @param string|null $region Filter by region (optional)
+     * @param string|null $disease Filter by disease (optional)
+     * @return array Array of submission records
+     */
+    public function getAllSubmissionsView($district = null, $region = null, $disease = null, $year = null, $month = null)
+    {
+        $sql = "SELECT 
+                    hv.*,
+                    YEAR(hv.submitted_by) as submission_year,
+                    MONTH(hv.submitted_by) as submission_month
+                FROM hf_submissions_view hv
+                WHERE 1=1";
+        
+        $params = [];
+        
+        // Filter by district
+        if (!empty($district)) {
+            $sql .= " AND hv.district = ?";
+            $params[] = $district;
+        }
+        
+        // Filter by region (province)
+        if (!empty($region)) {
+            $sql .= " AND hv.region = ?";
+            $params[] = $region;
+        }
+        
+        // Filter by disease
+        if (!empty($disease)) {
+            $sql .= " AND hv.disease = ?";
+            $params[] = $disease;
+        }
+        
+        // Filter by year (using submitted_by which is created_at from general_data)
+        if (!empty($year)) {
+            $sql .= " AND YEAR(hv.submitted_by) = ?";
+            $params[] = $year;
+        }
+        
+        // Filter by month (using submitted_by which is created_at from general_data)
+        if (!empty($month)) {
+            $sql .= " AND MONTH(hv.submitted_by) = ?";
+            $params[] = $month;
+        }
+        
+        $sql .= " ORDER BY hv.submitted_by DESC";
+        
+        $query = $this->db->prepare($sql);
+        $query->execute($params);
+        
+        return $query->fetchAll();
+    }
 
+    public function getSubmissionsSummary($district = null)
+    {
+        try {
+            $sql = "
+                SELECT 
+                    COUNT(*) as total_facilities,
+                    COALESCE(SUM(population_total_total), 0) as total_population,
+                    COALESCE(SUM(coverage_ivm_total + coverage_alb_total + coverage_pzq_total), 0) as total_treated
+                FROM hf_submissions_view
+                WHERE 1=1
+            ";
+            
+            $params = [];
+            
+            if ($district) {
+                $sql .= " AND district = :district";
+                $params[':district'] = $district;
+            }
+            
+            $query = $this->db->prepare($sql);
+            
+            if (!empty($params)) {
+                $query->execute($params);
+            } else {
+                $query->execute();
+            }
+            
+            $result = $query->fetch(PDO::FETCH_ASSOC);
+            
+            // Calculate trained people
+            $sqlTrained = "
+                SELECT 
+                    COALESCE(SUM(
+                        trainings_frontline_hw_new_total +
+                        trainings_frontline_hw_retrained_total +
+                        trainings_teachers_new_total +
+                        trainings_teachers_retrained_total +
+                        trainings_drug_distributors_new_total +
+                        trainings_drug_distributors_retrained_total
+                    ), 0) as total_trained
+                FROM hf_submissions_view
+                WHERE 1=1
+            ";
+            
+            if ($district) {
+                $sqlTrained .= " AND district = :district";
+            }
+            
+            $queryTrained = $this->db->prepare($sqlTrained);
+            
+            if ($district) {
+                $queryTrained->execute([':district' => $district]);
+            } else {
+                $queryTrained->execute();
+            }
+            
+            $trainedResult = $queryTrained->fetch(PDO::FETCH_ASSOC);
+            
+            // Calculate coverage percentage
+            $sqlCoverage = "
+                SELECT 
+                    COALESCE(SUM(population_school_age_total), 0) as school_age_total,
+                    COALESCE(SUM(coverage_ivm_total + coverage_alb_total + coverage_pzq_total), 0) as treated_total
+                FROM hf_submissions_view
+                WHERE 1=1
+            ";
+            
+            if ($district) {
+                $sqlCoverage .= " AND district = :district";
+            }
+            
+            $queryCoverage = $this->db->prepare($sqlCoverage);
+            
+            if ($district) {
+                $queryCoverage->execute([':district' => $district]);
+            } else {
+                $queryCoverage->execute();
+            }
+            
+            $coverageResult = $queryCoverage->fetch(PDO::FETCH_ASSOC);
+            
+            $coveragePercentage = ($coverageResult['school_age_total'] > 0) ? 
+                round(($coverageResult['treated_total'] / ($coverageResult['school_age_total'] * 3)) * 100, 1) : 0;
+            
+            // Merge results
+            $result['total_trained'] = $trainedResult['total_trained'] ?? 0;
+            $result['coverage_percentage'] = $coveragePercentage;
+            
+            return $result;
+            
+        } catch (PDOException $e) {
+            error_log("Error fetching summary: " . $e->getMessage());
+            return [
+                'total_facilities' => 0,
+                'total_population' => 0,
+                'total_treated' => 0,
+                'total_trained' => 0,
+                'coverage_percentage' => 0
+            ];
+        }
+    }
+
+    //downloading health facility summary data
+    // In your Health_facility_model.php
+    public function get_submissions_with_filters($filters = [])
+    {
+        try {
+            $sql = "SELECT * FROM hf_submissions_view WHERE 1=1";
+            $params = [];
+            
+            // Apply region filter
+            if (!empty($filters['region'])) {
+                $sql .= " AND province = :region";
+                $params[':region'] = $filters['region'];
+            }
+            
+            // Apply district filter
+            if (!empty($filters['district'])) {
+                $sql .= " AND district = :district";
+                $params[':district'] = $filters['district'];
+            }
+            
+            // Apply disease filter
+            if (!empty($filters['disease'])) {
+                $sql .= " AND disease = :disease";
+                $params[':disease'] = $filters['disease'];
+            }
+            
+            // Apply year filter
+            if (!empty($filters['year'])) {
+                $sql .= " AND YEAR(submitted_by) = :year";
+                $params[':year'] = $filters['year'];
+            }
+            
+            // Apply month filter
+            if (!empty($filters['month'])) {
+                $sql .= " AND MONTH(submitted_by) = :month";
+                $params[':month'] = $filters['month'];
+            }
+            
+            // Order by submission date (most recent first)
+            $sql .= " ORDER BY submitted_by DESC";
+            
+            // Prepare and execute query
+            $query = $this->db->prepare($sql);
+            
+            if (!empty($params)) {
+                $query->execute($params);
+            } else {
+                $query->execute();
+            }
+            
+            $result = $query->fetchAll(PDO::FETCH_ASSOC);
+            
+            return $result;
+            
+        } catch (PDOException $e) {
+            error_log("Error fetching filtered submissions: " . $e->getMessage());
+            return [];
+        }
+    }
 }
