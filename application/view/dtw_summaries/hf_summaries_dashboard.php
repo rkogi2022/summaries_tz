@@ -1043,8 +1043,21 @@ function downloadExcel() {
     // Add download flag
     queryParams.append('download', 'excel');
     
+    // Check if we're on the right page
+    let baseUrl = window.location.pathname;
+    
+    // If we're on the dashboard page, redirect to health_facilities_submissions
+    if (baseUrl.includes('viewData') || baseUrl.includes('dashboard')) {
+        baseUrl = baseUrl.replace(/viewData|dashboard.*/, 'health_facilities_submissions');
+    }
+    
+    // Ensure baseUrl ends with correct controller method
+    if (!baseUrl.includes('health_facilities_submissions')) {
+        baseUrl = baseUrl.replace(/[^\/]*$/, 'health_facilities_submissions');
+    }
+    
     // Trigger download
-    window.location.href = 'health_facilities_submissions?' + queryParams.toString();
+    window.location.href = baseUrl + '?' + queryParams.toString();
 }
 </script>
 
